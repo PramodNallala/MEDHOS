@@ -15,6 +15,13 @@ from app.models.institution import Institution
 from app.models.learning import CourseEnrollment, LearningCourse
 from app.models.membership import InstitutionMembership
 from app.models.projects import Project, ProjectParticipant
+from app.models.skillmatrix import (
+    AptitudeAttempt, AptitudeQuestion, AptitudeTest, AssignmentSubmission,
+    CodingExercise, CodingSubmission, CourseModule, CourseTargeting,
+    DailyAssignment, LearningQuiz, Lesson, LessonProgress, QuizAttempt,
+    QuizOption, QuizQuestion, SkillCatalog, UserSkillProgress,
+    WeeklyLeaderboardEntry, WeeklyLeaderboardSnapshot,
+)
 from app.models.user import User
 
 __all__ = [
@@ -26,4 +33,23 @@ __all__ = [
     "PaymentReconciliationBatch", "PaymentReconciliationItem", "SectionMentorAssignment",
     "Semester", "StudentConcession", "StudentEnrollment", "StudentProfile",
     "Subject", "User",
+    "AptitudeAttempt",
+    "AptitudeQuestion",
+    "AptitudeTest",
+    "AssignmentSubmission",
+    "CodingExercise",
+    "CodingSubmission",
+    "CourseModule",
+    "CourseTargeting",
+    "DailyAssignment",
+    "LearningQuiz",
+    "Lesson",
+    "LessonProgress",
+    "QuizAttempt",
+    "QuizOption",
+    "QuizQuestion",
+    "SkillCatalog",
+    "UserSkillProgress",
+    "WeeklyLeaderboardEntry",
+    "WeeklyLeaderboardSnapshot",
 ]
