@@ -30,6 +30,20 @@ class DashboardDepartmentInsight(BaseModel):
     capacity_utilization_percent: float | None = None
 
 
+class DashboardFacultySubjectInsight(BaseModel):
+    subject_code: str
+    subject_name: str
+    section_name: str
+    sessions_total: int
+    sessions_locked: int
+    sessions_draft: int
+    records_marked: int
+    present: int
+    absent: int
+    late: int
+    excused: int
+
+
 class DashboardTimetableSlot(BaseModel):
     day_of_week: int
     period_number: int
@@ -50,3 +64,4 @@ class StaffDashboardResponse(BaseModel):
     departments: list[DashboardDepartment]
     department_insights: list[DashboardDepartmentInsight] = Field(default_factory=list)
     timetable_slots: list[DashboardTimetableSlot] = Field(default_factory=list)
+    faculty_subject_insights: list[DashboardFacultySubjectInsight] = Field(default_factory=list)
