@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "MEDHOS | Student Intelligence",
-  description: "Your academic command center by 404 Engineers.",
+  title: "MEDHOS | AI-Native Operating Layer",
+  description: "AI-Native Operating Layer for Educational Institutions. People | Process | AI | Campuses — A Brighter Tomorrow.",
   applicationName: "MEDHOS",
 };
 
