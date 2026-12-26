@@ -136,3 +136,16 @@ The global identity authenticates through the same secure email/password flow. I
 - Staff portal UI: `/portals`.
 - A role must be assigned to the user's institution membership before that portal can be entered.
 - The current staff portal verifies identity and membership and displays planned module navigation. Live Faculty, HOD, Principal and Chairman dashboards and domain APIs remain future implementation milestones.
+
+
+## Staff invitations and role provisioning
+
+Institution staff invitations are managed under the authenticated institution scope:
+
+- `POST /api/v1/institutions/{institution_id}/staff-invitations` creates a 7-day invitation for Faculty, HOD or Principal.
+- `GET /api/v1/institutions/{institution_id}/staff-invitations` lists invitation status (never returns token hashes or raw tokens).
+- `POST /api/v1/institutions/{institution_id}/staff-invitations/{invitation_id}/revoke` revokes a pending invitation.
+- `POST /api/v1/staff-invitations/accept` accepts an invitation after the invitee signs in to the MEDHOS account matching the invited email.
+- `POST /api/v1/platform/institutions/{institution_id}/chairman-invitations` provisions a Chairman invitation for an explicitly allowlisted platform administrator only.
+
+Invitation tokens are random, single-use, expire after seven days, and only their SHA-256 hashes are stored. The creation response exposes the raw token once so an authorized administrator can deliver it manually. Email delivery is not integrated yet; the response explicitly reports `manual_delivery_required`. Existing institution memberships are not silently overwritten. Chairman role assignment is deliberately restricted to the platform-admin allowlist.
