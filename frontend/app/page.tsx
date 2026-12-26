@@ -193,8 +193,12 @@ export default function HomePage() {
             <input id="email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@college.edu" />
             <label htmlFor="password">Password</label>
             <input id="password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" />
-            <label htmlFor="institution">Institution ID</label>
-            <input id="institution" required value={institutionId} onChange={(event) => setInstitutionId(event.target.value)} placeholder="Paste your institution UUID" />
+            <label htmlFor="institution">Your institution</label>
+            <select id="institution" required value={institutionId} onChange={(event) => setInstitutionId(event.target.value)} disabled={institutionLoading || institutions.length === 0}>
+              <option value="">{institutionLoading ? "Loading institutions…" : institutions.length ? "Select your institution" : "No active institutions available"}</option>
+              {institutions.map((institution) => <option key={institution.id} value={institution.id}>{institution.name}{institution.city ? ` · ${institution.city}` : ""}</option>)}
+            </select>
+            {!institutionLoading && institutions.length === 0 && <p className="institution-empty">Institutions appear here after MEDHOS platform approval.</p>
             {error && <div className="error-message" role="alert">{error}</div>}
             <button className="primary-button login-button" disabled={loading} type="submit">{loading ? "Connecting securely…" : "Open my dashboard"} <span>↗</span></button>
           </form>
