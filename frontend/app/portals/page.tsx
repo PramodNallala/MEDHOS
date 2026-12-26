@@ -102,7 +102,7 @@ export default function StaffPortalsPage() {
       {token && !activePortal && available.length > 0 && <div className="setup-form portal-institution-picker">
         <div><div className="setup-eyebrow">VERIFIED MEMBERSHIP</div><h2>Select institution</h2><p>Your account has an active {role.toUpperCase()} membership at the institution(s) below.</p></div>
         <label>Institution<select value={institutionId} onChange={e => setInstitutionId(e.target.value)}>{available.map(item => <option key={item.institution_id} value={item.institution_id}>{item.institution_name}</option>)}</select></label>
-        <button type="button" className="setup-primary" disabled={!selected} onClick={openWorkspace} disabled={busy}>{busy ? "Loading role dashboard…" : `Open ${portal.label} workspace ↗`}</button>
+        <button type="button" className="setup-primary" disabled={!selected || busy} onClick={openWorkspace}>{busy ? "Loading role dashboard…" : `Open ${portal.label} workspace ↗`}</button>
         <button type="button" className="setup-secondary" onClick={signOut}>Sign out</button>
       </div>}
       {activePortal && selected && <div className="staff-workspace">
