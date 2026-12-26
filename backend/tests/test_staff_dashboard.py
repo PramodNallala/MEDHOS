@@ -68,3 +68,26 @@ def test_staff_dashboard_includes_faculty_timetable_slots():
     )
     assert dashboard.timetable_slots[0].subject_code == "CS401"
     assert dashboard.timetable_slots[0].starts_at == time(10, 0)
+
+
+def test_chairman_portfolio_metrics_reframe_only_real_institution_aggregates():
+    from app.services.staff_dashboard import _chairman_portfolio_metrics
+
+    source = [
+        {"key": "departments", "label": "Departments", "value": 4, "description": "raw"},
+        {"key": "programs", "label": "Programs", "value": 7, "description": "raw"},
+        {"key": "sections", "label": "Sections", "value": 18, "description": "raw"},
+        {"key": "faculty", "label": "Faculty profiles", "value": 42, "description": "raw"},
+        {"key": "students", "label": "Active students", "value": 860, "description": "raw"},
+        {"key": "attendance", "label": "Attendance sessions", "value": 1200, "description": "raw"},
+        {"key": "timetable", "label": "Scheduled periods", "value": 95, "description": "raw"},
+    ]
+
+    result = _chairman_portfolio_metrics(source)
+
+    assert [metric["key"] for metric in result] == [
+        "departments", "students", "faculty", "programs", "sections", "attendance"
+    ]
+    assert [metric["value"] for metric in result] == [4, 860, 42, 7, 18, 1200]
+    assert result[0]["label"] == "Institution portfolio"
+    assert all(metric["description"] != "raw" for metric in result)
