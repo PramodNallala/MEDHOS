@@ -12,6 +12,7 @@ from app.models.academics import (
     AcademicYear, Department, Program, Section, Semester, StudentEnrollment, StudentProfile,
 )
 from app.models.user import User
+from app.services.audit import record_audit_event
 
 
 class AttendanceNotFound(Exception):
@@ -91,6 +92,12 @@ async def create_attendance_session(
         status="draft",
     )
     session.add(attendance)
+    await record_audit_event(
+        session, institution_id=institution_id, actor_user_id=user.id,
+        action="attendance.session_created", resource_type="attendance_session",
+        resource_id=str(attendance.id),
+        metadata={"section_id": str(section_id), "subject_id": str(subject_id), "session_date": session_date.isoformat(), "period_number": period_number},
+    )
     await session.commit()
     await session.refresh(attendance)
     return attendance
@@ -140,6 +147,11 @@ async def submit_attendance_roster(
     ])
     attendance.status = "locked"
     attendance.locked_at = now
+    await record_audit_event(
+        session, institution_id=institution_id, actor_user_id=user.id,
+        action="attendance.roster_locked", resource_type="attendance_session",
+        resource_id=str(attendance.id), metadata={"record_count": len(records)},
+    )
     await session.commit()
     await session.refresh(attendance)
     return attendance, len(records)
@@ -243,6 +255,11 @@ async def cancel_draft_attendance_session(
     if attendance.status != "draft":
         raise AttendanceConflict("Only a draft attendance session can be cancelled")
     attendance.status = "cancelled"
+    await record_audit_event(
+        session, institution_id=institution_id, actor_user_id=user.id,
+        action="attendance.draft_cancelled", resource_type="attendance_session",
+        resource_id=str(attendance.id),
+    )
     await session.commit()
     await session.refresh(attendance)
     return attendance
