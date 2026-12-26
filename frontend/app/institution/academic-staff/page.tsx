@@ -6,6 +6,9 @@ import type { FormEvent } from "react";
 const API = process.env.NEXT_PUBLIC_MEDHOS_API_URL || "http://localhost:8000";
 type Access = { institution_id: string; institution_name: string; role: string };
 type Department = { id: string; name: string; code: string };
+type Subject = { id: string; program_id: string; code: string; name: string; credits: string; subject_type: string };
+type AcademicYear = { id: string; name: string; starts_on: string; ends_on: string };
+type Section = { id: string; name: string; semester_id: string };
 type Faculty = { id: string; user_id: string; employee_number: string; designation: string | null; specialization: string | null; status: string };
 type EligibleUser = { user_id: string; email: string; full_name: string; role: string };
 type Head = { id: string; department_id: string; faculty_profile_id: string; starts_on: string; ends_on: string | null } | null;
@@ -14,6 +17,8 @@ export default function AcademicStaffPage() {
   const [email,setEmail]=useState(""); const [password,setPassword]=useState("");
   const [token,setToken]=useState(""); const [access,setAccess]=useState<Access[]>([]);
   const [institutionId,setInstitutionId]=useState(""); const [departments,setDepartments]=useState<Department[]>([]);
+  const [subjects,setSubjects]=useState<Subject[]>([]); const [academicYears,setAcademicYears]=useState<AcademicYear[]>([]); const [sections,setSections]=useState<Section[]>([]);
+  const [assignmentFacultyId,setAssignmentFacultyId]=useState(""); const [assignmentSubjectId,setAssignmentSubjectId]=useState(""); const [assignmentSectionId,setAssignmentSectionId]=useState(""); const [assignmentYearId,setAssignmentYearId]=useState(""); const [assignmentRole,setAssignmentRole]=useState("subject_faculty");
   const [faculty,setFaculty]=useState<Faculty[]>([]); const [eligibleUsers,setEligibleUsers]=useState<EligibleUser[]>([]); const [heads,setHeads]=useState<Record<string,Head>>({});
   const [userId,setUserId]=useState(""); const [employeeNumber,setEmployeeNumber]=useState("");
   const [designation,setDesignation]=useState("Assistant Professor"); const [specialization,setSpecialization]=useState("");
@@ -26,16 +31,23 @@ export default function AcademicStaffPage() {
   }
   async function loadData(id:string,auth:string){
     const base=`${API}/api/v1/institutions/${id}`; const headers={Authorization:`Bearer ${auth}`};
-    const [d,f,u]=await Promise.all([
+    const [d,f,u,s,y,sec]=await Promise.all([
       fetch(`${base}/academic-structure/departments`,{headers,cache:"no-store"}),
       fetch(`${base}/faculty`,{headers,cache:"no-store"}),
       fetch(`${base}/eligible-faculty-users`,{headers,cache:"no-store"}),
+      fetch(`${base}/academic-structure/subjects`,{headers,cache:"no-store"}),
+      fetch(`${base}/academic-structure/academic-years`,{headers,cache:"no-store"}),
+      fetch(`${base}/academic-structure/sections`,{headers,cache:"no-store"}),
     ]);
     const dj=await d.json(); const fj=await f.json(); const uj=await u.json();
+    const sj=await s.json(); const yj=await y.json(); const secj=await sec.json();
     if(!d.ok) throw new Error(dj.detail||"Could not load departments.");
     if(!f.ok) throw new Error(fj.detail||"Could not load faculty profiles.");
     if(!u.ok) throw new Error(uj.detail||"Could not load eligible faculty accounts.");
-    setDepartments(dj);setFaculty(fj);setEligibleUsers(uj);
+    if(!s.ok) throw new Error(sj.detail||"Could not load subjects.");
+    if(!y.ok) throw new Error(yj.detail||"Could not load academic years.");
+    if(!sec.ok) throw new Error(secj.detail||"Could not load sections.");
+    setDepartments(dj);setFaculty(fj);setEligibleUsers(uj);setSubjects(sj);setAcademicYears(yj);setSections(secj);
     const headRows=await Promise.all(dj.map(async (dep:Department)=>{
       const response=await fetch(`${base}/departments/${dep.id}/head`,{headers,cache:"no-store"});
       if(!response.ok) return [dep.id,null] as const;
@@ -62,6 +74,15 @@ export default function AcademicStaffPage() {
     try{await request("faculty","POST",{user_id:userId.trim(),employee_number:employeeNumber,designation,specialization:specialization||null});await loadData(institutionId,token);setUserId("");setEmployeeNumber("");setSpecialization("");setNotice("Faculty profile created.");}
     catch(err){setError(err instanceof Error?err.message:"Could not create profile.");}finally{setBusy(false);}
   }
+  async function assignFaculty(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();setBusy(true);setError("");setNotice("");
+    try{
+      await request("faculty-assignments","POST",{faculty_profile_id:assignmentFacultyId,subject_id:assignmentSubjectId,section_id:assignmentSectionId,academic_year_id:assignmentYearId,assignment_role:assignmentRole});
+      setNotice("Faculty teaching assignment created.");
+      setAssignmentFacultyId("");setAssignmentSubjectId("");setAssignmentSectionId("");
+    }catch(err){setError(err instanceof Error?err.message:"Could not assign faculty.");}
+    finally{setBusy(false);}
+  }
   async function assignHead(event:FormEvent<HTMLFormElement>){
     event.preventDefault();setBusy(true);setError("");setNotice("");
     try{await request(`departments/${departmentId}/head`,"POST",{faculty_profile_id:hodProfileId,starts_on:startsOn});await loadData(institutionId,token);setNotice("HOD assigned to the department.");}
@@ -85,6 +106,14 @@ export default function AcademicStaffPage() {
         <div className="staff-invitation-list"><div className="staff-list-heading"><div><div className="setup-eyebrow">FACULTY DIRECTORY</div><h2>Registered faculty</h2></div><button className="setup-secondary" disabled={busy} onClick={()=>loadData(institutionId,token).catch(e=>setError(e.message))}>Refresh</button></div>
           {faculty.length?faculty.map(x=><article className="staff-invitation-row" key={x.id}><div><strong>{x.employee_number} · {x.designation||"Faculty"}</strong><span>Profile ID: {x.id} · User: {x.user_id}</span></div><small>{x.status}</small></article>):<p className="staff-empty">No faculty profiles created yet.</p>}
         </div>
+        <form className="setup-form staff-invite-form" onSubmit={assignFaculty}><div><div className="setup-eyebrow">TEACHING WORKLOAD</div><h2>Assign faculty to a subject & section</h2><p>Teaching assignments are institution-scoped and recorded against a specific academic year.</p></div>
+          <label>Faculty<select required value={assignmentFacultyId} onChange={e=>setAssignmentFacultyId(e.target.value)}><option value="">Select faculty</option>{faculty.map(x=><option key={x.id} value={x.id}>{x.employee_number} · {x.designation||"Faculty"}</option>)}</select></label>
+          <label>Subject<select required value={assignmentSubjectId} onChange={e=>setAssignmentSubjectId(e.target.value)}><option value="">Select subject</option>{subjects.map(x=><option key={x.id} value={x.id}>{x.code} · {x.name}</option>)}</select></label>
+          <label>Section<select required value={assignmentSectionId} onChange={e=>setAssignmentSectionId(e.target.value)}><option value="">Select section</option>{sections.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+          <label>Academic year<select required value={assignmentYearId} onChange={e=>setAssignmentYearId(e.target.value)}><option value="">Select academic year</option>{academicYears.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+          <label>Assignment type<select value={assignmentRole} onChange={e=>setAssignmentRole(e.target.value)}><option value="subject_faculty">Subject faculty</option><option value="lab_faculty">Lab faculty</option><option value="class_in_charge">Class in-charge</option></select></label>
+          <button className="setup-primary" disabled={busy||!faculty.length||!subjects.length||!sections.length||!academicYears.length}>Save teaching assignment ↗</button>
+        </form>
         <form className="setup-form staff-invite-form" onSubmit={assignHead}><div><div className="setup-eyebrow">DEPARTMENT LEADERSHIP</div><h2>Assign a Head of Department</h2><p>Only an active HOD membership with a faculty profile in this institution can be assigned. One active HOD is allowed per department.</p></div><label>Department<select required value={departmentId} onChange={e=>setDepartmentId(e.target.value)}><option value="">Select department</option>{departments.map(x=><option key={x.id} value={x.id}>{x.code} · {x.name}</option>)}</select></label><label>HOD faculty profile<select required value={hodProfileId} onChange={e=>setHodProfileId(e.target.value)}><option value="">Select HOD profile</option>{faculty.map(x=><option key={x.id} value={x.id}>{x.employee_number} · {x.designation||"Faculty"}</option>)}</select></label><label>Assignment start date<input type="date" required value={startsOn} onChange={e=>setStartsOn(e.target.value)}/></label><button className="setup-primary" disabled={busy||!departments.length||!faculty.length}>Assign HOD ↗</button></form>
         <div className="staff-invitation-list"><div className="staff-list-heading"><div><div className="setup-eyebrow">CURRENT LEADERSHIP</div><h2>Department HOD assignments</h2></div></div>{departments.map(dep=>{const head=heads[dep.id];const profile=faculty.find(x=>x.id===head?.faculty_profile_id);return <article className="staff-invitation-row" key={dep.id}><div><strong>{dep.code} · {dep.name}</strong><span>{profile?profile.employee_number+" · "+(profile.designation||"HOD"):"No active HOD assigned"}</span></div>{head&&<div className="staff-invitation-actions"><small>Since {head.starts_on}</small><button className="setup-secondary" disabled={busy} onClick={()=>endHead(dep.id)}>End assignment</button></div>}</article>})}</div>
       </>}
