@@ -1,0 +1,51 @@
+"""Institution onboarding and public directory contracts."""
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, HttpUrl, field_validator
+
+
+class InstitutionRegistrationRequest(BaseModel):
+    name: str = Field(min_length=3, max_length=200)
+    slug: str = Field(min_length=3, max_length=80, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    city: str | None = Field(default=None, max_length=120)
+    state: str | None = Field(default=None, max_length=120)
+    country: str | None = Field(default="India", max_length=120)
+    website: HttpUrl | None = None
+    contact_email: EmailStr | None = None
+
+    @field_validator("name")
+    @classmethod
+    def normalize_name(cls, value: str) -> str:
+        cleaned = " ".join(value.split())
+        if len(cleaned) < 3:
+            raise ValueError("Institution name must contain at least three characters")
+        return cleaned
+
+    @field_validator("slug")
+    @classmethod
+    def normalize_slug(cls, value: str) -> str:
+        return value.strip().lower()
+
+
+class InstitutionRegistrationResponse(BaseModel):
+    id: str
+    name: str
+    slug: str
+    status: str
+    membership_status: str
+    message: str
+
+
+class InstitutionDirectoryItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    name: str
+    slug: str
+    city: str | None
+    state: str | None
+    country: str | None
+    logo_url: str | None
+
+
+class InstitutionDirectoryResponse(BaseModel):
+    items: list[InstitutionDirectoryItem]
+    limit: int
+    offset: int
