@@ -124,7 +124,7 @@ Available endpoints (all require a bearer access token):
 - `POST/GET /semesters`: create and list semesters for a program and academic year.
 - `POST/GET /sections`: create and list sections under semesters, with optional capacity.
 
-The service verifies that the institution is active and that every referenced department, program, academic year and semester belongs to the institution in the URL. This prevents cross-institution references through the API. Database unique constraints provide duplicate-code/name protection. The builder currently supports create/list operations; edit/archive workflows, bulk CSV import, subject mapping, timetable setup and a visual frontend wizard remain future work.
+The service verifies that the institution is active and that every referenced department, program, academic year and semester belongs to the institution in the URL. This prevents cross-institution references through the API. Database unique constraints provide duplicate-code/name protection. The builder currently supports create/list operations; edit/archive workflows, bulk CSV import, timetable setup and a complete visual academic-structure wizard remain future work. Subject catalog create/list endpoints are now available under /subjects.
 
 
 ## Role-based staff access
@@ -183,3 +183,12 @@ Database migrations 0010–0012 add department head history, year-aware faculty 
 
 
 - `GET /api/v1/institutions/{institution_id}/eligible-faculty-users?search={email-or-name}` returns only active Faculty/HOD memberships in the selected institution, allowing the admin UI to select an existing invited account without manually copying a user UUID.
+
+
+## Subject catalog and faculty workload allocation
+
+Subject catalog endpoints are nested under /api/v1/institutions/{institution_id}/academic-structure:
+- POST /subjects creates a subject linked to a program in the same institution. Credits use decimal precision; supported types are theory, practical, lab, project and elective.
+- GET /subjects lists the institution's subject catalog.
+
+The academic staff workspace at /institution/academic-staff now includes subject creation and a faculty workload allocation form. The allocation records a faculty profile, subject, section, academic year and assignment type (subject faculty, lab faculty or class in-charge). The API validates that the referenced faculty profile, subject, section and academic year belong to the institution. This is an allocation record, not yet a timetable: period/day scheduling, clash detection and faculty workload limits remain to be implemented.
