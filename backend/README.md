@@ -192,3 +192,13 @@ Subject catalog endpoints are nested under /api/v1/institutions/{institution_id}
 - GET /subjects lists the institution's subject catalog.
 
 The academic staff workspace at /institution/academic-staff now includes subject creation and a faculty workload allocation form. The allocation records a faculty profile, subject, section, academic year and assignment type (subject faculty, lab faculty or class in-charge). The API validates that the referenced faculty profile, subject, section and academic year belong to the institution. This is an allocation record, not yet a timetable: period/day scheduling, clash detection and faculty workload limits remain to be implemented.
+
+
+## Timetable scheduling
+
+Timetable routes are mounted under /api/v1/institutions/{institution_id}/timetable:
+- GET /slots lists periods and supports academic_year_id, section_id and faculty_profile_id filters.
+- POST /slots creates a scheduled period. The service verifies that the section, academic year, subject and faculty belong to the institution; the section belongs to the selected academic year; the subject belongs to the section's program; and the faculty member already has a teaching assignment for that subject/section/year.
+- POST /slots/{slot_id}/cancel cancels a scheduled period without deleting its history.
+
+The schedule checks for overlapping periods for the same faculty member, section and room. PostgreSQL partial unique indexes additionally prevent simultaneous active assignments to the same section slot, faculty slot or room slot. The academic staff workspace includes a weekly timetable form and schedule list. The current version uses a seven-day week and period numbers; advanced recurring-date calendars, substitutions, holidays, timetable optimisation and live database concurrency tests remain future work.
