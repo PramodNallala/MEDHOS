@@ -103,7 +103,6 @@ export default function HomePage() {
   const [password, setPassword] = useState("");
   const [institutionId, setInstitutionId] = useState("");
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
-  const [accessToken, setAccessToken] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -117,7 +116,6 @@ export default function HomePage() {
       throw new Error(payload.detail || "Unable to load your student dashboard.");
     }
     setDashboard(payload as Dashboard);
-    setAccessToken(token);
   }
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
@@ -142,7 +140,6 @@ export default function HomePage() {
 
   function signOut() {
     setDashboard(null);
-    setAccessToken("");
     setPassword("");
     setError("");
   }
