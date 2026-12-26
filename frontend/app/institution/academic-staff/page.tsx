@@ -26,14 +26,16 @@ export default function AcademicStaffPage() {
   }
   async function loadData(id:string,auth:string){
     const base=`${API}/api/v1/institutions/${id}`; const headers={Authorization:`Bearer ${auth}`};
-    const [d,f]=await Promise.all([
+    const [d,f,u]=await Promise.all([
       fetch(`${base}/academic-structure/departments`,{headers,cache:"no-store"}),
       fetch(`${base}/faculty`,{headers,cache:"no-store"}),
+      fetch(`${base}/eligible-faculty-users`,{headers,cache:"no-store"}),
     ]);
-    const dj=await d.json(); const fj=await f.json();
+    const dj=await d.json(); const fj=await f.json(); const uj=await u.json();
     if(!d.ok) throw new Error(dj.detail||"Could not load departments.");
     if(!f.ok) throw new Error(fj.detail||"Could not load faculty profiles.");
-    setDepartments(dj);setFaculty(fj);
+    if(!u.ok) throw new Error(uj.detail||"Could not load eligible faculty accounts.");
+    setDepartments(dj);setFaculty(fj);setEligibleUsers(uj);
     const headRows=await Promise.all(dj.map(async (dep:Department)=>{
       const response=await fetch(`${base}/departments/${dep.id}/head`,{headers,cache:"no-store"});
       if(!response.ok) return [dep.id,null] as const;
