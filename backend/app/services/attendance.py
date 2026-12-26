@@ -92,6 +92,7 @@ async def create_attendance_session(
         status="draft",
     )
     session.add(attendance)
+    await session.flush()
     await record_audit_event(
         session, institution_id=institution_id, actor_user_id=user.id,
         action="attendance.session_created", resource_type="attendance_session",
