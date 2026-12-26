@@ -16,6 +16,7 @@ type Dashboard = { institution_id: string; institution_name: string; role: strin
 type TeachingAssignment = { id: string; academic_year_id: string; academic_year_name: string; subject_id: string; subject_code: string; subject_name: string; section_id: string; section_name: string; assignment_role: string };
 type AttendanceSession = { id: string; session_date: string; period_number: number; subject_id: string; section_id: string; status: string; topic: string | null };
 type RosterStudent = { student_enrollment_id: string; student_number: string; full_name: string };
+type CorrectionRecord = { attendance_record_id: string; student_enrollment_id: string; student_number: string; full_name: string; status: string };
 type PendingCorrection = { id: string; attendance_record_id: string; requested_by_user_id: string; previous_status: string; requested_status: string; reason: string; created_at: string; student_number: string; section_name: string; subject_code: string; session_date: string; period_number: number };
 
 export default function StaffPortalsPage() {
@@ -41,6 +42,11 @@ export default function StaffPortalsPage() {
   const [attendanceNotice,setAttendanceNotice]=useState("");
   const [pendingCorrections,setPendingCorrections]=useState<PendingCorrection[]>([]);
   const [correctionNotice,setCorrectionNotice]=useState("");
+  const [correctionSessionId,setCorrectionSessionId]=useState("");
+  const [correctionRecords,setCorrectionRecords]=useState<CorrectionRecord[]>([]);
+  const [correctionRecordId,setCorrectionRecordId]=useState("");
+  const [correctionRequestedStatus,setCorrectionRequestedStatus]=useState("present");
+  const [correctionReason,setCorrectionReason]=useState("");
 
   const available = access.filter(item => item.role === role);
   const selected = access.find(item => item.institution_id === institutionId && item.role === role);
@@ -72,7 +78,7 @@ export default function StaffPortalsPage() {
   }
 
   function signOut() {
-    setToken(""); setPassword(""); setAccess([]); setInstitutionId(""); setActivePortal(false); setDashboard(null); setTeachingAssignments([]); setAttendanceSessions([]); setActiveAttendanceSession(null); setAttendanceRoster([]); setAttendanceStatuses({}); setPendingCorrections([]); setCorrectionNotice(""); setError("");
+    setToken(""); setPassword(""); setAccess([]); setInstitutionId(""); setActivePortal(false); setDashboard(null); setTeachingAssignments([]); setAttendanceSessions([]); setActiveAttendanceSession(null); setAttendanceRoster([]); setAttendanceStatuses({}); setPendingCorrections([]); setCorrectionNotice(""); setCorrectionSessionId(""); setCorrectionRecords([]); setCorrectionRecordId(""); setCorrectionReason(""); setError("");
   }
 
   async function openWorkspace() {
@@ -107,6 +113,42 @@ export default function StaffPortalsPage() {
       setActivePortal(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load dashboard.");
+    } finally { setBusy(false); }
+  }
+
+  async function loadCorrectionRecords(sessionId: string) {
+    if (!selected) return;
+    setBusy(true); setError(""); setCorrectionNotice("");
+    try {
+      const response = await fetch(`${API}/api/v1/institutions/${selected.institution_id}/attendance/sessions/${sessionId}/records`, {
+        headers: { Authorization: `Bearer ${token}` }, cache: "no-store",
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Unable to load attendance records.");
+      setCorrectionSessionId(sessionId); setCorrectionRecords(result);
+      setCorrectionRecordId(result[0]?.attendance_record_id || "");
+      setCorrectionRequestedStatus(result[0]?.status === "present" ? "absent" : "present");
+      setCorrectionReason("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to load attendance records.");
+    } finally { setBusy(false); }
+  }
+
+  async function submitCorrectionRequest() {
+    if (!selected || !correctionRecordId) return;
+    setBusy(true); setError(""); setCorrectionNotice("");
+    try {
+      const response = await fetch(`${API}/api/v1/institutions/${selected.institution_id}/attendance/records/${correctionRecordId}/corrections`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ requested_status: correctionRequestedStatus, reason: correctionReason }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Unable to submit correction request.");
+      setCorrectionNotice("Correction request submitted to your department HOD for review.");
+      setCorrectionReason("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to submit correction request.");
     } finally { setBusy(false); }
   }
 
@@ -240,7 +282,15 @@ export default function StaffPortalsPage() {
               <button className="setup-secondary" disabled={busy} onClick={cancelAttendanceDraft}>Cancel draft</button>
             </div>}
             {attendanceNotice && <div className="setup-alert" role="status">{attendanceNotice}</div>}
-            <div className="staff-attendance-history"><h4>My attendance sessions</h4>{attendanceSessions.length?attendanceSessions.slice(0,8).map(item=><article key={item.id}><span>{item.session_date} · Period {item.period_number}</span><strong>{item.status.toUpperCase()}</strong></article>):<p>No attendance sessions recorded yet.</p>}</div>
+            <div className="staff-attendance-history"><h4>My attendance sessions</h4>{attendanceSessions.length?attendanceSessions.slice(0,8).map(item=><article key={item.id}><span>{item.session_date} · Period {item.period_number}</span><strong>{item.status.toUpperCase()}</strong>{item.status==="locked" && <button className="setup-secondary" disabled={busy} onClick={()=>loadCorrectionRecords(item.id)}>Request correction</button>}</article>):<p>No attendance sessions recorded yet.</p>}</div>
+            {correctionSessionId && <div className="staff-correction-request">
+              <h4>Request attendance correction</h4>
+              <p>Select the student record and explain why the locked status needs correction. The HOD must review your request.</p>
+              <label>Student record<select value={correctionRecordId} onChange={event=>{const record=correctionRecords.find(item=>item.attendance_record_id===event.target.value);setCorrectionRecordId(event.target.value);if(record)setCorrectionRequestedStatus(record.status==="present"?"absent":"present");}}>{correctionRecords.map(item=><option key={item.attendance_record_id} value={item.attendance_record_id}>{item.student_number} · {item.full_name} · {item.status.toUpperCase()}</option>)}</select></label>
+              <label>Requested status<select value={correctionRequestedStatus} onChange={event=>setCorrectionRequestedStatus(event.target.value)}><option value="present">Present</option><option value="absent">Absent</option><option value="late">Late</option><option value="excused">Excused</option></select></label>
+              <label>Reason (minimum 10 characters)<textarea value={correctionReason} onChange={event=>setCorrectionReason(event.target.value)} minLength={10} maxLength={1000} rows={3} placeholder="Explain the attendance correction with relevant details."/></label>
+              <div className="staff-correction-actions"><button className="setup-primary" disabled={busy||!correctionRecordId||correctionReason.trim().length<10} onClick={submitCorrectionRequest}>Submit correction request</button><button className="setup-secondary" disabled={busy} onClick={()=>{setCorrectionSessionId("");setCorrectionRecords([]);}}>Close</button></div>
+            </div>}
           </section>}
           {role === "hod" && <section className="staff-department-list">
             <div className="setup-eyebrow">ACADEMIC QUALITY · APPROVAL QUEUE</div>
