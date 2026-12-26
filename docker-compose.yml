@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:17
+    container_name: medhos-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: medhos
+      POSTGRES_USER: medhos
+      POSTGRES_PASSWORD: medhos_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - medhos_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medhos -d medhos"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  medhos_postgres_data:
