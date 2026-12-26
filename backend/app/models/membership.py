@@ -22,3 +22,4 @@ class InstitutionMembership(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="active")
 
     user: Mapped["User"] = relationship(back_populates="memberships")
+    institution: Mapped["Institution"] = relationship(back_populates="memberships")
