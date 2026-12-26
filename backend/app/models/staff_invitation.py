@@ -2,7 +2,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, UniqueConstraint, func
+from sqlalchemy import DateTime, ForeignKey, Index, String, and_
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -11,7 +11,15 @@ from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 class StaffInvitation(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "staff_invitations"
     __table_args__ = (
-        UniqueConstraint("institution_id", "email", "role", "accepted_at", name="uq_staff_invite_pending_identity"),
+        Index(
+            "uq_staff_invitation_pending_identity",
+            "institution_id", "email", "role",
+            unique=True,
+            postgresql_where=and_(
+                mapped_column("accepted_at").is_(None),
+                mapped_column("revoked_at").is_(None),
+            ),
+        ),
     )
 
     institution_id: Mapped[uuid.UUID] = mapped_column(
