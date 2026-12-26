@@ -212,3 +212,16 @@ Authenticated staff can load GET /api/v1/institutions/{institution_id}/staff/me/
 - Principals and chairmen receive institution-wide department, program, section, faculty, student, timetable and attendance-session counts.
 
 The staff portal at /portals now loads these live aggregates after membership verification. Faculty dashboards also include the signed-in faculty member's scheduled weekly classes, with subject, section, period and room. The figures are operational summaries, not yet full analytics: attendance percentages, published-result trends, finance reporting, approval queues and JARVIS-generated insights are planned for later milestones.
+
+
+## Faculty attendance workflow
+
+Attendance routes are mounted under /api/v1/institutions/{institution_id}/attendance:
+- GET /teaching-assignments returns only the authenticated faculty member's assigned subject, section and academic-year combinations.
+- GET /sections/{section_id}/roster?subject_id=...&academic_year_id=... returns the active student roster only when the caller owns the matching teaching assignment.
+- GET /sessions lists attendance sessions created by the caller.
+- POST /sessions creates a draft for an assigned class, date and period. Future dates are rejected.
+- POST /sessions/{session_id}/submit accepts one status per active student (present, absent, late or excused). The service rejects duplicate, missing or foreign student enrollments and locks the session after the complete roster is submitted.
+- POST /sessions/{session_id}/cancel cancels an unsubmitted draft; locked attendance cannot be cancelled through this route.
+
+The faculty/HOD portal includes the attendance workflow. Attendance corrections, approvals, exports, parent notifications and database-backed concurrency tests remain future work. The API uses the existing attendance tables from migration 0003; no additional table migration is required for this workflow.
