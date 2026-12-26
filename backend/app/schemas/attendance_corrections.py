@@ -41,3 +41,11 @@ class PendingAttendanceCorrectionRead(AttendanceCorrectionRead):
     subject_code: str
     session_date: date
     period_number: int
+
+
+class AttendanceRecordForCorrectionRead(BaseModel):
+    attendance_record_id: UUID
+    student_enrollment_id: UUID
+    student_number: str
+    full_name: str
+    status: AttendanceStatus
