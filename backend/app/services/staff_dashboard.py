@@ -55,6 +55,7 @@ async def get_staff_dashboard(
     role = membership.role.strip().lower()
     metrics: list[dict] = []
     departments: list[dict] = []
+    department_insights: list[dict] = []
     timetable_slots: list[dict] = []
     scope_label = "Institution-wide"
 
@@ -134,6 +135,56 @@ async def get_staff_dashboard(
         )).all()
         departments = [{"id": str(row.id), "name": row.name, "code": row.code} for row in rows]
         department_ids = [row.id for row in rows]
+        for department in rows:
+            department_filter = Department.id == department.id
+            program_count = await _count(session, select(func.count(Program.id)).where(department_filter))
+            section_count = await _count(session, select(func.count(Section.id))
+                .join(Semester, Semester.id == Section.semester_id)
+                .join(Program, Program.id == Semester.program_id)
+                .where(department_filter))
+            faculty_count = await _count(session, select(func.count(func.distinct(FacultyProfile.id)))
+                .join(FacultyAssignment, FacultyAssignment.faculty_profile_id == FacultyProfile.id)
+                .join(Section, Section.id == FacultyAssignment.section_id)
+                .join(Semester, Semester.id == Section.semester_id)
+                .join(Program, Program.id == Semester.program_id)
+                .where(
+                    department_filter,
+                    FacultyProfile.institution_id == institution_id,
+                    FacultyProfile.status == "active",
+                ))
+            student_count = await _count(session, select(func.count(StudentEnrollment.id))
+                .join(Program, Program.id == StudentEnrollment.program_id)
+                .where(
+                    department_filter,
+                    StudentEnrollment.institution_id == institution_id,
+                    StudentEnrollment.enrollment_status == "active",
+                ))
+            seat_capacity = int((await session.scalar(
+                select(func.coalesce(func.sum(Section.capacity), 0))
+                .join(Semester, Semester.id == Section.semester_id)
+                .join(Program, Program.id == Semester.program_id)
+                .where(department_filter)
+            )) or 0)
+            occupied_seats = await _count(session, select(func.count(StudentEnrollment.id))
+                .join(Program, Program.id == StudentEnrollment.program_id)
+                .where(
+                    department_filter,
+                    StudentEnrollment.institution_id == institution_id,
+                    StudentEnrollment.enrollment_status == "active",
+                    StudentEnrollment.section_id.is_not(None),
+                ))
+            department_insights.append({
+                "department_id": str(department.id),
+                "department_name": department.name,
+                "department_code": department.code,
+                "programs": program_count,
+                "sections": section_count,
+                "faculty": faculty_count,
+                "active_students": student_count,
+                "seat_capacity": seat_capacity,
+                "occupied_seats": occupied_seats,
+                "capacity_utilization_percent": round(occupied_seats / seat_capacity * 100, 1) if seat_capacity > 0 else None,
+            })
         if department_ids:
             department_filter = Department.id.in_(department_ids)
             programs = await _count(session, select(func.count(Program.id)).join(
@@ -225,5 +276,6 @@ async def get_staff_dashboard(
         "scope_label": scope_label,
         "metrics": metrics,
         "departments": departments,
+        "department_insights": department_insights,
         "timetable_slots": timetable_slots,
     }
