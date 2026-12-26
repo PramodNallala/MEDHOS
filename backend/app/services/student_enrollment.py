@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.academics import (
-    AcademicYear, Program, Section, Semester, StudentEnrollment, StudentProfile,
+    AcademicYear, Department, Program, Section, Semester, StudentEnrollment, StudentProfile,
 )
 from app.models.institution import Institution
 from app.models.membership import InstitutionMembership
@@ -82,12 +82,9 @@ async def enroll_students(
             )
 
         program = await session.scalar(
-            select(Program).join(
-                __import__("app.models.academics", fromlist=["Department"]).Department,
-                Program.department_id == __import__("app.models.academics", fromlist=["Department"]).Department.id,
-            ).where(
+            select(Program).join(Department, Program.department_id == Department.id).where(
                 Program.id == item["program_id"],
-                __import__("app.models.academics", fromlist=["Department"]).Department.institution_id == institution_id,
+                Department.institution_id == institution_id,
             )
         )
         year = await session.scalar(select(AcademicYear).where(
