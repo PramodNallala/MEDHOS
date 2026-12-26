@@ -12,6 +12,7 @@ const portals = [
 ] as const;
 type Role = typeof portals[number]["role"];
 type Access = { institution_id: string; institution_name: string; institution_slug: string; role: string };
+type Dashboard = { institution_id: string; institution_name: string; role: string; scope_label: string; metrics: { key: string; label: string; value: number; description: string }[]; departments: { id: string; name: string; code: string }[] };
 
 export default function StaffPortalsPage() {
   const [role, setRole] = useState<Role>("faculty");
@@ -22,7 +23,7 @@ export default function StaffPortalsPage() {
   const [institutionId, setInstitutionId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [activePortal, setActivePortal] = useState(false);
+  const [activePortal, setActivePortal] = useState(false);\n  const [dashboard, setDashboard] = useState<Dashboard | null>(null);
 
   const available = access.filter(item => item.role === role);
   const selected = access.find(item => item.institution_id === institutionId && item.role === role);
@@ -54,7 +55,22 @@ export default function StaffPortalsPage() {
   }
 
   function signOut() {
-    setToken(""); setPassword(""); setAccess([]); setInstitutionId(""); setActivePortal(false); setError("");
+    setToken(""); setPassword(""); setAccess([]); setInstitutionId(""); setActivePortal(false); setDashboard(null); setError("");
+  }
+
+  async function openWorkspace() {
+    if (!selected || !token) return;
+    setBusy(true); setError("");
+    try {
+      const response = await fetch(`${API}/api/v1/institutions/${selected.institution_id}/staff/me/dashboard`, {
+        headers: { Authorization: `Bearer ${token}` }, cache: "no-store",
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Unable to load your live role dashboard.");
+      setDashboard(result); setActivePortal(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to load dashboard.");
+    } finally { setBusy(false); }
   }
 
   return <main className="setup-shell">
@@ -86,7 +102,7 @@ export default function StaffPortalsPage() {
       {token && !activePortal && available.length > 0 && <div className="setup-form portal-institution-picker">
         <div><div className="setup-eyebrow">VERIFIED MEMBERSHIP</div><h2>Select institution</h2><p>Your account has an active {role.toUpperCase()} membership at the institution(s) below.</p></div>
         <label>Institution<select value={institutionId} onChange={e => setInstitutionId(e.target.value)}>{available.map(item => <option key={item.institution_id} value={item.institution_id}>{item.institution_name}</option>)}</select></label>
-        <button type="button" className="setup-primary" disabled={!selected} onClick={() => setActivePortal(true)}>Open {portal.label} workspace ↗</button>
+        <button type="button" className="setup-primary" disabled={!selected} onClick={openWorkspace} disabled={busy}>{busy ? "Loading role dashboard…" : `Open ${portal.label} workspace ↗`}</button>
         <button type="button" className="setup-secondary" onClick={signOut}>Sign out</button>
       </div>}
       {activePortal && selected && <div className="staff-workspace">
@@ -97,13 +113,14 @@ export default function StaffPortalsPage() {
           <a className="setup-secondary" href="/institution/academic-staff">Faculty & HOD management ↗</a>
           <a className="setup-secondary" href="/institution/setup">Academic structure setup ↗</a>
         </div>}
-        <div className="staff-module-grid">
-          {(role === "faculty" ? ["My classes", "Attendance", "Assessments", "Student progress"] :
-            role === "hod" ? ["Department overview", "Faculty & workload", "Academic performance", "Attendance analytics"] :
-            role === "principal" ? ["Campus overview", "Academic operations", "Institution performance", "Approvals & reports"] :
-            ["Executive overview", "Institution health", "Finance intelligence", "Governance & audit"]).map((label, index) => <article className="staff-module" key={label}><span>0{index + 1}</span><strong>{label}</strong><small>Module integration is the next implementation phase.</small></article>)}
-        </div>
-        <div className="setup-alert">Role-based authentication is active. The workspace modules shown here are planned navigation areas; their live data and actions are not yet implemented.</div>
+        {dashboard && <>
+          <div className="staff-dashboard-heading"><div><div className="setup-eyebrow">LIVE INSTITUTION DATA</div><h3>{dashboard.scope_label}</h3><p>Metrics are retrieved from MEDHOS academic records and scoped to your verified role.</p></div><button className="setup-secondary" onClick={openWorkspace} disabled={busy}>Refresh ↻</button></div>
+          <div className="staff-module-grid">
+            {dashboard.metrics.map((metric,index)=><article className="staff-module staff-metric" key={metric.key}><span>0{index+1}</span><strong>{metric.value.toLocaleString("en-IN")}</strong><b>{metric.label}</b><small>{metric.description}</small></article>)}
+          </div>
+          {dashboard.departments.length>0 && <section className="staff-department-list"><div className="setup-eyebrow">{role==="hod"?"YOUR LEADERSHIP SCOPE":"ACADEMIC STRUCTURE"}</div><h3>Departments</h3><div className="staff-department-grid">{dashboard.departments.map(department=><article key={department.id}><strong>{department.name}</strong><span>{department.code}</span></article>)}</div></section>}
+          <div className="setup-alert">Live summary only: detailed attendance workflows, assessment analytics, approvals, finance intelligence and JARVIS actions are separate upcoming modules.</div>
+        </>}
       </div>}
     </section>
     <footer className="setup-footer"><span>MEDHOS · VERSION 0.1.00 · 404 ENGINEERS</span><span>FAST · RELIABLE · EFFICIENT · SECURE · UNIQUE</span></footer>
