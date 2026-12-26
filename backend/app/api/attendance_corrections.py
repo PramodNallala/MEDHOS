@@ -2,6 +2,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_current_user, require_institution_role
@@ -40,6 +41,9 @@ async def create_correction_request(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except AttendanceCorrectionConflict as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except IntegrityError as exc:
+        await session.rollback()
+        raise HTTPException(status_code=409, detail="A pending correction request already exists for this attendance record") from exc
 
 
 @router.get("/corrections/pending", response_model=list[PendingAttendanceCorrectionRead])
