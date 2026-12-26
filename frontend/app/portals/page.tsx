@@ -278,6 +278,25 @@ export default function StaffPortalsPage({ initialRole = "faculty", showRoleChoo
           <div className="staff-module-grid">
             {dashboard.metrics.map((metric,index)=><article className="staff-module staff-metric" key={metric.key}><span>0{index+1}</span><strong>{metric.value.toLocaleString("en-IN")}</strong><b>{metric.label}</b><small>{metric.description}</small></article>)}
           </div>
+          {(role === "principal" || role === "chairman") && <section className={`staff-leadership-brief leadership-${role}`} id="operations">
+            <div className="staff-leadership-copy">
+              <div className="setup-eyebrow">{role === "principal" ? "INSTITUTIONAL EXECUTION" : "STRATEGIC GOVERNANCE"}</div>
+              <h3>{role === "principal" ? "Institution performance & academic oversight" : "Institution strategy & governance overview"}</h3>
+              <p>{role === "principal"
+                ? "Use this institution-wide snapshot to coordinate academic structure, faculty leadership and operational follow-through. Every figure below comes from the verified institution dashboard."
+                : "Review the institution's current operating footprint and academic structure. This workspace is intentionally institution-scoped; cross-institution comparisons and financial consolidation will appear only when their governed data services are available."}</p>
+            </div>
+            <div className="staff-leadership-facts">
+              <article><span>REPORTING SCOPE</span><strong>{dashboard.scope_label}</strong></article>
+              <article><span>REGISTERED DEPARTMENTS</span><strong>{dashboard.departments.length.toLocaleString("en-IN")}</strong></article>
+              <article><span>DATA SOURCE</span><strong>Verified institution records</strong></article>
+            </div>
+            <div className="staff-leadership-actions">
+              <a className="setup-secondary" href="/institution/academic-staff">Review faculty & HOD access ↗</a>
+              <a className="setup-secondary" href="/institution/setup">Review academic structure ↗</a>
+            </div>
+          </section>}
+
           {role==="faculty" && <section className="staff-department-list" id="operations"><div className="setup-eyebrow">FACULTY OPERATIONS</div><h3>Mark class attendance</h3><p>Only classes assigned to your verified faculty profile are available. Every active student must receive one status before the session is locked.</p>
             {!activeAttendanceSession ? <form className="staff-attendance-form" onSubmit={startAttendance}>
               <label>Assigned subject & section<select required value={attendanceAssignmentId} onChange={e=>setAttendanceAssignmentId(e.target.value)}><option value="">Select assigned class</option>{teachingAssignments.map(item=><option key={item.id} value={item.id}>{item.subject_code} · {item.subject_name} — {item.section_name} ({item.academic_year_name})</option>)}</select></label>
