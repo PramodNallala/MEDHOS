@@ -224,3 +224,22 @@ def test_principal_academic_intelligence_allows_no_published_results():
     )
 
     assert dashboard.principal_academic_insights[0].average_published_percentage is None
+
+
+
+def test_chairman_portfolio_metrics_include_verified_assessment_coverage():
+    metrics = _chairman_portfolio_metrics([
+        {"key": "departments", "label": "Departments", "value": 4, "description": "raw"},
+        {"key": "students", "label": "Students", "value": 860, "description": "raw"},
+        {"key": "faculty", "label": "Faculty", "value": 42, "description": "raw"},
+        {"key": "programs", "label": "Programs", "value": 7, "description": "raw"},
+        {"key": "sections", "label": "Sections", "value": 18, "description": "raw"},
+        {"key": "attendance", "label": "Attendance", "value": 1200, "description": "raw"},
+        {"key": "examinations", "label": "Examinations", "value": 36, "description": "raw"},
+        {"key": "published_results", "label": "Published results", "value": 860, "description": "raw"},
+    ])
+
+    by_key = {item["key"]: item for item in metrics}
+    assert by_key["examinations"]["value"] == 36
+    assert by_key["published_results"]["value"] == 860
+    assert by_key["published_results"]["label"] == "Published outcomes"
