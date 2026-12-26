@@ -38,6 +38,9 @@ button { cursor: pointer; }
 .login-form input, .login-form select { width: 100%; height: 48px; padding: 0 15px; color: #f5f5fb; outline: none; border: 1px solid #262d40; border-radius: 9px; background: #111624; transition: border .2s, box-shadow .2s; }
 .login-form input:focus, .login-form select:focus { border-color: #8d83ff; box-shadow: 0 0 0 3px rgba(141,131,255,.12); }
 .login-form input::placeholder { color: #606a80; }
+.login-form select { color: #e8ebf5; appearance: none; }
+.login-form select:disabled { color: #7f899e; cursor: not-allowed; }
+.institution-empty { margin: 0; color: #8f9ab0; font-size: 10px; line-height: 1.6; }
 .primary-button { border: 0; border-radius: 9px; color: #fff; background: linear-gradient(100deg, #786de8, #9187ff); font-weight: 700; box-shadow: 0 10px 25px rgba(111,99,228,.2); }
 .login-button { display: flex; align-items: center; justify-content: space-between; height: 50px; padding: 0 17px; margin-top: 13px; }
 .primary-button:disabled { opacity: .65; cursor: wait; }
