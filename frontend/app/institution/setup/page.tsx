@@ -75,7 +75,7 @@ export default function InstitutionSetupPage() {
         request("academic-years", "GET"), request("semesters", "GET"),
       ]);
       setDepartments(d); setPrograms(p); setYears(y); setSemesters(s);
-      setStep(1); setNotice("Institution verified. Your current academic structure is loaded.");
+      setStep(2); setNotice("Institution verified. Your current academic structure is loaded.");
     } catch (err) { setError(err instanceof Error ? err.message : "Unable to load structure."); }
     finally { setBusy(false); }
   }
