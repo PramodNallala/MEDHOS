@@ -183,3 +183,18 @@ async def end_department_head_assignment(
     await session.commit()
     await session.refresh(assignment)
     return assignment
+
+
+async def get_department_head(
+    session: AsyncSession, institution_id: UUID, department_id: UUID,
+):
+    department = await session.scalar(select(Department).where(
+        Department.id == department_id,
+        Department.institution_id == institution_id,
+    ))
+    if department is None:
+        raise AcademicStaffNotFound("Department does not belong to this institution")
+    return await session.scalar(select(DepartmentHeadAssignment).where(
+        DepartmentHeadAssignment.department_id == department_id,
+        DepartmentHeadAssignment.ends_on.is_(None),
+    ))
