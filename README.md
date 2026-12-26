@@ -3,55 +3,85 @@
 **AI-Native University Operating System**  
 *An AI-Native Educational Intelligence Platform by 404 Engineers.*
 
-MEDHOS is designed to help universities and colleges operate more intelligently by bringing academic workflows, student support, institutional insights, and AI-powered assistance into one secure platform.
+MEDHOS connects university operations, student academic records, skills development, projects and AI assistance in one secure platform.
 
-## Product vision
-
-Move beyond a traditional college ERP with a platform that is:
+## Product principles
 
 - **Fast** — responsive workflows and efficient services.
-- **Reliable** — dependable academic and administrative records.
+- **Reliable** — dependable academic and financial records.
 - **Efficient** — reduce repetitive work through automation.
-- **Secure** — role-aware access, auditability, and protection of institutional data.
+- **Secure** — role-aware access, tenant isolation and auditability.
 - **Unique** — actionable intelligence built around each institution.
 
-## Planned capabilities
+## Current implementation
 
-- **Academic dashboard:** attendance, results, timetable, exams, calendar, and notifications.
-- **Fee management:** fee categories, due dates, receipts, and payment history.
-- **Skills and career development:** learning progress, projects, internships, and job recommendations.
-- **Institutional intelligence:** insights for faculty, mentors, HODs, principals, and leadership.
-- **JARVIS:** an AI campus and general assistant for conversational support and knowledge retrieval.
-- **Institution onboarding:** configurable branding, academic structure, and workflows.
+MEDHOS is under active development. The repository contains working foundations and selected modules; this is not yet a production-ready university platform.
 
-## Intended technology direction
+### Backend foundations
 
-| Layer | Planned technologies |
+- Global user identity and optional institution memberships.
+- Institution, department, program, academic year, semester, section and student enrollment models.
+- Faculty assignments, attendance sessions/records, correction workflow, examinations and results.
+- Fee categories, structures, invoices, payments, allocations, receipts and reconciliation records.
+- Global SkillMatrix course/catalog and assessment models, achievement tiers, notification preferences/events.
+- Adaptive learning recommendation, pathway, leaderboard and assessment services.
+- Password hashing, signed access-token authentication, institution-role authorization and audit event services.
+- Authenticated student dashboard API for enrollment context, locked attendance, published results, fee invoices and payment history.
+
+### Frontend
+
+- Next.js 15, React 19 and TypeScript student portal.
+- Responsive student sign-in and academic dashboard.
+- Dashboard loads authenticated student data from the FastAPI API; it does not use bundled sample marks, attendance or fee amounts.
+- SkillMatrix and JARVIS are identified as upcoming UI integration areas, not completed frontend features.
+
+### Still under development
+
+- Full institution onboarding and institution selector.
+- Student timetable, calendar, notifications and assignment workflows.
+- Complete SkillMatrix learner experience, coding IDE, JAM sessions and course content.
+- Project collaboration and evaluation workflows.
+- Career intelligence, ATS resume tools and mock interviews.
+- JARVIS conversational AI, voice, retrieval and agent workflows.
+- Production identity features (refresh-token rotation, MFA, email verification and password recovery).
+- Payment gateway integration, notification providers/workers, observability and deployment hardening.
+
+## Technology
+
+| Layer | Technologies |
 |---|---|
-| Backend | Python, FastAPI, Pydantic |
-| Data | PostgreSQL, SQLAlchemy, Alembic, pgvector |
-| Background work | Redis, Celery / task workers |
-| AI | OpenAI API, LangGraph, retrieval-augmented generation |
-| Frontend | Next.js, TypeScript, Tailwind CSS |
-| Quality | pytest, HTTPX, Ruff |
-| Delivery | Docker, CI/CD, observability |
+| Backend | Python 3.12, FastAPI, Pydantic v2 |
+| Data | PostgreSQL, SQLAlchemy async, Alembic, pgvector |
+| Frontend | Next.js 15, React 19, TypeScript |
+| AI direction | OpenAI API, LangGraph, retrieval-augmented generation |
+| Quality | pytest, HTTPX, Ruff, TypeScript production build |
+| Delivery | Docker Compose, GitHub Actions |
 
-These are the intended technologies; implementation details may evolve as the project develops.
+## Repository layout
 
-## Project status
+- `backend/` — API, models, migrations, services and tests.
+- `frontend/` — Next.js student portal.
+- `.github/workflows/ci.yml` — backend test and frontend build workflow.
 
-- **Version:** 0.1.00
-- **Stage:** Initial product and repository foundation.
+## Local development
 
-MEDHOS is under active design and development. The capabilities listed above describe the planned scope and should not be interpreted as already implemented.
+### Backend
 
-## Engineering principles
+See [backend setup](backend/README.md).
 
-- PostgreSQL as the source of truth for critical academic and financial records.
-- Role-based access control and tenant isolation.
-- Auditable changes and secure session management.
-- Configurable academic rules rather than hardcoded semester or grading assumptions.
-- Automated tests and disciplined database migrations.
+### Frontend
+
+See [frontend setup](frontend/README.md).
+
+## Quality status
+
+A GitHub Actions workflow is configured to run backend tests and build the frontend on pushes and pull requests to `main`. A configured CI workflow is not evidence that a run has passed; check the repository Actions tab for the latest run status.
+
+Database migrations and automated tests must be executed in a configured environment before any deployment. Review migration behavior against a disposable PostgreSQL database first.
+
+## Version
+
+**0.1.00 — early development**
 
 ## Team
 
@@ -59,4 +89,4 @@ MEDHOS is under active design and development. The capabilities listed above des
 
 ## License
 
-No open-source license has been added yet. Unless and until a license is added, all rights are reserved by the copyright holder.
+No open-source license has been added. Unless and until a license is added, all rights are reserved by the copyright holder.
