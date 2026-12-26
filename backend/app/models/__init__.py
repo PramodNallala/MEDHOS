@@ -26,6 +26,7 @@ from app.models.skillmatrix import (
     QuizOption, QuizQuestion, QuizResponse, SkillCatalog, UserSkillProgress,
     WeeklyLeaderboardEntry, WeeklyLeaderboardSnapshot,
 )
+from app.models.staff_invitation import StaffInvitation
 from app.models.user import User
 
 __all__ = [
@@ -36,27 +37,12 @@ __all__ = [
     "LearningCourse", "Program", "Project", "ProjectParticipant", "Section",
     "PaymentReconciliationBatch", "PaymentReconciliationItem", "SectionMentorAssignment",
     "Semester", "StudentConcession", "StudentEnrollment", "StudentProfile",
-    "Subject", "User",
+    "Subject", "User", "StaffInvitation",
     "AchievementAward", "AchievementDefinition", "NotificationContact",
     "NotificationDelivery", "NotificationEvent", "NotificationPreference",
-    "AptitudeAttempt",
-    "AptitudeQuestion",
-    "AptitudeTest",
-    "AssignmentSubmission",
-    "CodingExercise",
-    "CodingSubmission",
-    "CourseModule",
-    "CourseTargeting",
-    "DailyAssignment",
-    "LearningQuiz",
-    "Lesson",
-    "LessonProgress",
-    "QuizAttempt",
-    "QuizOption",
-    "QuizQuestion",
-    "QuizResponse",
-    "SkillCatalog",
-    "UserSkillProgress",
-    "WeeklyLeaderboardEntry",
-    "WeeklyLeaderboardSnapshot",
+    "AptitudeAttempt", "AptitudeQuestion", "AptitudeTest", "AssignmentSubmission",
+    "CodingExercise", "CodingSubmission", "CourseModule", "CourseTargeting",
+    "DailyAssignment", "LearningQuiz", "Lesson", "LessonProgress", "QuizAttempt",
+    "QuizOption", "QuizQuestion", "QuizResponse", "SkillCatalog", "UserSkillProgress",
+    "WeeklyLeaderboardEntry", "WeeklyLeaderboardSnapshot",
 ]
