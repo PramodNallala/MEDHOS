@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.auth import router as auth_router
 from app.api.audit import router as audit_router
+from app.api.student_dashboard import router as student_dashboard_router
 from app.core.config import settings
 
 if settings.app_env == "production" and settings.secret_key == "medhos-development-secret-change-before-production":
@@ -25,6 +26,7 @@ app.add_middleware(
 
 app.include_router(auth_router, prefix=settings.api_v1_prefix)
 app.include_router(audit_router, prefix=settings.api_v1_prefix)
+app.include_router(student_dashboard_router, prefix=settings.api_v1_prefix)
 
 
 @app.get("/", tags=["system"])
