@@ -50,6 +50,22 @@ class PublishedResult(BaseModel):
     remarks: str | None = None
 
 
+class AttendanceAlert(BaseModel):
+    scope: str
+    subject_code: str | None = None
+    attendance_percentage: Decimal
+    threshold_percentage: Decimal
+    additional_classes_needed: int
+    severity: str
+
+
+class AcademicPerformanceSummary(BaseModel):
+    published_exams: int
+    average_percentage: Decimal | None = None
+    latest_percentage: Decimal | None = None
+    trend: str
+
+
 class FeeInvoiceSummary(BaseModel):
     invoice_number: str
     issued_on: date
@@ -58,10 +74,6 @@ class FeeInvoiceSummary(BaseModel):
     amount_paid: Decimal
     balance_due: Decimal
     currency: str
-    attendance_threshold_percentage: Decimal
-    attendance_alerts: list[AttendanceAlert]
-    performance_summary: AcademicPerformanceSummary
-    improvement_recommendations: list[str]
     status: str
 
 
@@ -84,21 +96,7 @@ class StudentDashboardResponse(BaseModel):
     recent_payments: list[PaymentSummary]
     outstanding_balance: Decimal
     currency: str
-
-
-class AttendanceAlert(BaseModel):
-    scope: str
-    subject_code: str | None = None
-    attendance_percentage: Decimal
-    threshold_percentage: Decimal
-    additional_classes_needed: int
-    severity: str
-
-
-class AcademicPerformanceSummary(BaseModel):
-    published_exams: int
-    average_percentage: Decimal | None = None
-    latest_percentage: Decimal | None = None
-    trend: str
-
-
+    attendance_threshold_percentage: Decimal
+    attendance_alerts: list[AttendanceAlert]
+    performance_summary: AcademicPerformanceSummary
+    improvement_recommendations: list[str]
