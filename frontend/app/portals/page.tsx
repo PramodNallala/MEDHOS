@@ -82,7 +82,7 @@ export default function StaffPortalsPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.detail || "Unable to load your live role dashboard.");
       setDashboard(result);
-      if (role === "faculty" || role === "hod") {
+      if (role === "faculty") {
         const attendanceBase = `${API}/api/v1/institutions/${selected.institution_id}/attendance`;
         const headers = { Authorization: `Bearer ${token}` };
         const [assignmentsResponse,sessionsResponse] = await Promise.all([
@@ -199,7 +199,7 @@ export default function StaffPortalsPage() {
           <div className="staff-module-grid">
             {dashboard.metrics.map((metric,index)=><article className="staff-module staff-metric" key={metric.key}><span>0{index+1}</span><strong>{metric.value.toLocaleString("en-IN")}</strong><b>{metric.label}</b><small>{metric.description}</small></article>)}
           </div>
-          {(role==="faculty" || role==="hod") && <section className="staff-department-list"><div className="setup-eyebrow">FACULTY OPERATIONS</div><h3>Mark class attendance</h3><p>Only classes assigned to your verified faculty profile are available. Every active student must receive one status before the session is locked.</p>
+          {role==="faculty" && <section className="staff-department-list"><div className="setup-eyebrow">FACULTY OPERATIONS</div><h3>Mark class attendance</h3><p>Only classes assigned to your verified faculty profile are available. Every active student must receive one status before the session is locked.</p>
             {!activeAttendanceSession ? <form className="staff-attendance-form" onSubmit={startAttendance}>
               <label>Assigned subject & section<select required value={attendanceAssignmentId} onChange={e=>setAttendanceAssignmentId(e.target.value)}><option value="">Select assigned class</option>{teachingAssignments.map(item=><option key={item.id} value={item.id}>{item.subject_code} · {item.subject_name} — {item.section_name} ({item.academic_year_name})</option>)}</select></label>
               <label>Class date<input type="date" required value={attendanceDate} onChange={e=>setAttendanceDate(e.target.value)}/></label>
