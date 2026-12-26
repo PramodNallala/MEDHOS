@@ -10,7 +10,6 @@ class StudentEnrollmentItem(BaseModel):
     program_id: UUID
     academic_year_id: UUID
     section_id: UUID | None = None
-    full_name: str | None = Field(default=None, min_length=2, max_length=200)
     phone_number: str | None = Field(default=None, max_length=30)
 
     @field_validator("student_number")
