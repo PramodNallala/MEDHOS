@@ -5,6 +5,7 @@ dependency. Never accept the user UUID from an untrusted request body.
 """
 from datetime import datetime, timezone
 from decimal import Decimal
+from types import SimpleNamespace
 from uuid import UUID
 
 from sqlalchemy import select
@@ -51,11 +52,12 @@ async def submit_quiz_attempt(
     session: AsyncSession, *, attempt_id: UUID, authenticated_user_id: UUID,
     selected_option_ids: dict[str, str],
 ) -> dict:
+    # Row lock prevents two concurrent submissions from both scoring the same attempt.
     attempt = await session.scalar(
         select(QuizAttempt).where(
             QuizAttempt.id == attempt_id,
             QuizAttempt.user_id == authenticated_user_id,
-        )
+        ).with_for_update()
     )
     if attempt is None:
         raise LookupError("Quiz attempt not found")
@@ -70,21 +72,34 @@ async def submit_quiz_attempt(
         .order_by(QuizQuestion.sequence_number)
     )).all()
 
-    # Attach only trusted database-loaded options for the grading helper.
+    trusted_questions = []
+    options_by_question = {}
     for question in questions:
-        question.options = list((await session.scalars(
+        options = list((await session.scalars(
             select(QuizOption).where(QuizOption.question_id == question.id)
         )).all())
+        options_by_question[question.id] = options
+        trusted_questions.append(SimpleNamespace(
+            id=question.id, points=question.points, options=options
+        ))
 
+    # Validate IDs and grade only against options loaded from this quiz.
+    normalized_answers = {}
+    for question_id, option_id in selected_option_ids.items():
+        try:
+            normalized_answers[str(UUID(question_id))] = str(UUID(option_id))
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise ValueError("Question and option IDs must be valid UUIDs") from exc
     grade = grade_single_choice_quiz(
-        questions, selected_option_ids, pass_percent=quiz.pass_percent
+        trusted_questions, normalized_answers, pass_percent=quiz.pass_percent
     )
+
     for question in questions:
-        selected = selected_option_ids.get(str(question.id))
+        selected = normalized_answers.get(str(question.id))
         selected_uuid = UUID(selected) if selected else None
-        question_options = question.options
+        options = options_by_question[question.id]
         correct = selected_uuid is not None and any(
-            option.id == selected_uuid and option.is_correct for option in question_options
+            option.id == selected_uuid and option.is_correct for option in options
         )
         awarded = Decimal(str(question.points)) if correct else Decimal("0")
         session.add(QuizResponse(
