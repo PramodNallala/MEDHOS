@@ -213,7 +213,7 @@ export default function HomePage() {
       <section className="main-panel" id="overview">
         <header className="topbar">
           <div><div className="breadcrumb">Workspace <span>/</span> Student overview</div><div className="topbar-title">Student Dashboard</div></div>
-          <div className="topbar-right"><div className="live-pill"><span className="status-dot" /> LIVE DATA</div><div className="avatar">{initials(student.full_name)}</div></div>
+          <div className="topbar-right"><div className="live-pill"><span className="status-dot" /> LIVE DATA</div><div className="avatar">{initials(student.full_name)}</div><button className="topbar-signout" onClick={signOut}>Sign out</button></div>
         </header>
 
         <div className="dashboard-content">
