@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -10,7 +10,7 @@ from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
 class FacultyProfile(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "faculty_profiles"
-    __table_args__ = (UniqueConstraint("institution_id", "user_id", name="uq_faculty_institution_user"),)
+    __table_args__ = (\n        UniqueConstraint("institution_id", "user_id", name="uq_faculty_institution_user"),\n        UniqueConstraint("institution_id", "employee_number", name="uq_faculty_employee_number"),\n    )
 
     institution_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("institutions.id", ondelete="RESTRICT"), nullable=False, index=True)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True)
