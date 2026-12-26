@@ -400,3 +400,20 @@ td > strong small { color: #748098; font-size: 8px; font-weight: 400; }
 .hod-capacity-bar { height:6px; margin-top:10px; overflow:hidden; border-radius:10px; background:rgba(167,139,250,.12); }
 .hod-capacity-bar span { display:block; height:100%; border-radius:10px; background:linear-gradient(90deg,#8b5cf6,#c4b5fd); }
 .hod-capacity-track small { display:block; margin-top:7px; color:#a9a2bd; font-size:9px; }
+
+
+/* Faculty subject-wise teaching intelligence */
+.faculty-subject-intelligence { margin:18px 0; padding:18px; border:1px solid rgba(102,211,173,.18); border-radius:12px; background:linear-gradient(145deg,rgba(20,42,39,.42),rgba(13,19,30,.72)); }
+.faculty-subject-intelligence h3 { margin:5px 0; color:#e5f8f1; font:700 17px Manrope; }
+.faculty-subject-intelligence>p { margin:5px 0 0; color:#9aa9a8; font-size:10px; line-height:1.7; }
+.faculty-subject-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(235px,1fr)); gap:11px; margin-top:14px; }
+.faculty-subject-card { min-width:0; padding:14px; border:1px solid rgba(102,211,173,.16); border-radius:9px; background:rgba(9,22,25,.58); }
+.faculty-subject-card>div:first-child strong { display:block; color:#e4f7ef; font:700 13px Manrope; }
+.faculty-subject-card>div:first-child span { display:block; margin-top:4px; color:#8daaa0; font-size:9px; }
+.faculty-subject-session-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:13px 0; }
+.faculty-subject-session-stats span { color:#91a49d; font-size:8px; text-align:center; }
+.faculty-subject-session-stats b { display:block; margin-bottom:3px; color:#b5f0d7; font:700 16px Manrope; }
+.faculty-subject-attendance-breakdown { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; padding-top:10px; border-top:1px solid rgba(102,211,173,.12); }
+.faculty-subject-attendance-breakdown span { display:flex; justify-content:space-between; gap:8px; color:#9aaca5; font-size:9px; }
+.faculty-subject-attendance-breakdown b { color:#d9f4e8; }
+@media(max-width:520px) { .faculty-subject-session-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
