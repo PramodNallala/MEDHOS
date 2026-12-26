@@ -35,6 +35,7 @@ async def _get_enrollment_context(
             User.full_name,
             User.email,
             StudentEnrollment.id,
+            StudentEnrollment.section_id,
             StudentEnrollment.student_number,
             StudentEnrollment.institution_id,
             Program.name.label("program_name"),
