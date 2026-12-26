@@ -183,7 +183,7 @@ export default function HomePage() {
         <section className="login-card">
           <div className="brand-lockup">
             <div className="brand-mark">M</div>
-            <div><strong>MEDHOS</strong><span>AI-NATIVE OPERATING LAYER</span><span className="brand-tagline">People | Process | AI | Campuses</span></div>
+            <div><strong>MEDHOS</strong><span>AI-NATIVE OPERATING LAYER</span><span className="brand-tagline">People | Process | AI | Campuses — A Brighter Tomorrow</span></div>
           </div>
           <div className="eyebrow">STUDENT INTELLIGENCE PORTAL</div>
           <h1>Your campus.<br /><span>Your intelligence.</span></h1>
@@ -205,7 +205,7 @@ export default function HomePage() {
           <div className="login-foot"><span className="status-dot" /> Secure student access <span>·</span> Academic data stays private</div>
         </section>
         <aside className="login-aside">
-          <div className="aside-kicker">THE UNIVERSITY OPERATING SYSTEM</div>
+          <div className="aside-kicker">AI-NATIVE OPERATING LAYER FOR EDUCATIONAL INSTITUTIONS</div>
           <div className="aside-visual">
             <div className="orbit orbit-a" /><div className="orbit orbit-b" />
             <div className="orbit-core"><span>M</span></div>
