@@ -37,6 +37,7 @@ async def get_staff_dashboard(
     role = membership.role.strip().lower()
     metrics: list[dict] = []
     departments: list[dict] = []
+    timetable_slots: list[dict] = []
     scope_label = "Institution-wide"
 
     if role == "faculty":
