@@ -220,3 +220,31 @@ td > strong small { color: #748098; font-size: 8px; font-weight: 400; }
 @media(max-width:760px) { .portal-role-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }.portal-role-card { min-height:120px; }.staff-module-grid { grid-template-columns:1fr; }.staff-workspace-top { flex-direction:column; } }
 
 .staff-login-link { display:block;margin-top:16px;text-align:center;color:#a69eff;font-size:10px;text-decoration:none; }.staff-login-link:hover { color:#d2ceff;text-decoration:underline; }
+
+
+/* Staff invitation management */
+.staff-admin-card { max-width: 920px; }
+.staff-workspace-top, .staff-list-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.staff-workspace-top h2, .staff-list-heading h2 { margin: 8px 0 5px; font: 700 23px Manrope, sans-serif; }
+.staff-workspace-top p { margin: 0; color: var(--muted); font-size: 12px; }
+.staff-institution-select { display: grid; gap: 8px; margin-top: 24px; color: #c4cad8; font-size: 11px; }
+.staff-institution-select select, .staff-invite-form select { min-height: 46px; padding: 0 13px; border: 1px solid #262d40; border-radius: 8px; color: #f4f5fb; background: #111624; }
+.staff-invite-form { margin-top: 30px; padding-top: 25px; border-top: 1px solid var(--line); }
+.staff-token-panel { display: grid; gap: 11px; padding: 18px; margin-top: 22px; border: 1px solid rgba(115,224,192,.22); border-radius: 11px; background: rgba(115,224,192,.045); }
+.staff-token-panel strong { font: 700 13px Manrope, sans-serif; }
+.staff-token-panel p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.staff-token-panel code { display: block; padding: 13px; overflow-wrap: anywhere; border: 1px solid var(--line); border-radius: 7px; color: #b8f4df; background: #090e17; font-size: 11px; }
+.staff-token-panel .setup-secondary { justify-self: start; }
+.staff-invitation-list { padding-top: 27px; margin-top: 30px; border-top: 1px solid var(--line); }
+.staff-list-heading { align-items: center; margin-bottom: 16px; }
+.staff-invitation-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 15px 0; border-top: 1px solid var(--line); }
+.staff-invitation-row > div:first-child { min-width: 0; display: grid; gap: 5px; }
+.staff-invitation-row strong { overflow-wrap: anywhere; font-size: 12px; }
+.staff-invitation-row span, .staff-invitation-actions small { color: var(--muted); font-size: 10px; }
+.staff-invitation-actions { display: flex; align-items: center; gap: 12px; }
+.staff-empty { color: var(--muted); font-size: 12px; }
+@media (max-width: 640px) {
+  .staff-workspace-top, .staff-list-heading, .staff-invitation-row { align-items: flex-start; }
+  .staff-invitation-row { flex-direction: column; }
+  .staff-invitation-actions { width: 100%; justify-content: space-between; }
+}
