@@ -23,7 +23,8 @@ export default function StaffPortalsPage() {
   const [institutionId, setInstitutionId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [activePortal, setActivePortal] = useState(false);\n  const [dashboard, setDashboard] = useState<Dashboard | null>(null);
+  const [activePortal, setActivePortal] = useState(false);
+  const [dashboard, setDashboard] = useState<Dashboard | null>(null);
 
   const available = access.filter(item => item.role === role);
   const selected = access.find(item => item.institution_id === institutionId && item.role === role);
