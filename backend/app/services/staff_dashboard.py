@@ -1,0 +1,179 @@
+"""Role-aware, institution-scoped staff dashboard aggregates."""
+from uuid import UUID
+
+from fastapi import HTTPException
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.academic_operations import (
+    AttendanceSession, FacultyAssignment, FacultyProfile, TimetableSlot,
+)
+from app.models.academics import (
+    AcademicYear, Department, Program, Section, Semester, StudentEnrollment,
+)
+from app.models.department_leadership import DepartmentHeadAssignment
+from app.models.institution import Institution
+from app.models.membership import InstitutionMembership
+from app.models.user import User
+
+
+async def _count(session: AsyncSession, statement) -> int:
+    return int((await session.scalar(statement)) or 0)
+
+
+def _metric(key: str, label: str, value: int, description: str) -> dict:
+    return {"key": key, "label": label, "value": value, "description": description}
+
+
+async def get_staff_dashboard(
+    session: AsyncSession, user: User, institution_id: UUID, membership: InstitutionMembership,
+) -> dict:
+    institution = await session.scalar(select(Institution).where(
+        Institution.id == institution_id, Institution.status == "active",
+    ))
+    if institution is None:
+        raise HTTPException(status_code=404, detail="Active institution not found")
+
+    role = membership.role.strip().lower()
+    metrics: list[dict] = []
+    departments: list[dict] = []
+    scope_label = "Institution-wide"
+
+    if role == "faculty":
+        scope_label = "My teaching responsibilities"
+        profile = await session.scalar(select(FacultyProfile).where(
+            FacultyProfile.institution_id == institution_id,
+            FacultyProfile.user_id == user.id,
+            FacultyProfile.status == "active",
+        ))
+        if profile is None:
+            raise HTTPException(status_code=404, detail="Faculty profile is not configured for this institution")
+        assignments = await _count(session, select(func.count(FacultyAssignment.id)).where(
+            FacultyAssignment.faculty_profile_id == profile.id,
+        ))
+        sections = await _count(session, select(func.count(func.distinct(FacultyAssignment.section_id))).where(
+            FacultyAssignment.faculty_profile_id == profile.id,
+        ))
+        periods = await _count(session, select(func.count(TimetableSlot.id)).where(
+            TimetableSlot.institution_id == institution_id,
+            TimetableSlot.faculty_profile_id == profile.id,
+            TimetableSlot.status == "scheduled",
+        ))
+        attendance_sessions = await _count(session, select(func.count(AttendanceSession.id)).where(
+            AttendanceSession.institution_id == institution_id,
+            AttendanceSession.faculty_profile_id == profile.id,
+        ))
+        metrics = [
+            _metric("subjects", "Teaching assignments", assignments, "Subject and section allocations across academic years."),
+            _metric("sections", "Assigned sections", sections, "Distinct sections in your teaching allocation."),
+            _metric("periods", "Scheduled periods", periods, "Active timetable periods assigned to you."),
+            _metric("attendance_sessions", "Attendance sessions", attendance_sessions, "Attendance sessions recorded by you."),
+        ]
+
+    elif role == "hod":
+        scope_label = "My department(s)"
+        rows = (await session.execute(
+            select(Department.id, Department.name, Department.code)
+            .join(DepartmentHeadAssignment, DepartmentHeadAssignment.department_id == Department.id)
+            .join(FacultyProfile, FacultyProfile.id == DepartmentHeadAssignment.faculty_profile_id)
+            .where(
+                Department.institution_id == institution_id,
+                DepartmentHeadAssignment.ends_on.is_(None),
+                FacultyProfile.user_id == user.id,
+                FacultyProfile.institution_id == institution_id,
+                FacultyProfile.status == "active",
+            )
+            .order_by(Department.name.asc())
+        )).all()
+        departments = [{"id": str(row.id), "name": row.name, "code": row.code} for row in rows]
+        department_ids = [row.id for row in rows]
+        if department_ids:
+            department_filter = Department.id.in_(department_ids)
+            programs = await _count(session, select(func.count(Program.id)).join(
+                Department, Department.id == Program.department_id,
+            ).where(department_filter))
+            sections = await _count(session, select(func.count(Section.id))
+                .join(Semester, Semester.id == Section.semester_id)
+                .join(Program, Program.id == Semester.program_id)
+                .join(Department, Department.id == Program.department_id)
+                .where(department_filter))
+            students = await _count(session, select(func.count(StudentEnrollment.id))
+                .join(Program, Program.id == StudentEnrollment.program_id)
+                .join(Department, Department.id == Program.department_id)
+                .where(
+                    department_filter,
+                    StudentEnrollment.institution_id == institution_id,
+                    StudentEnrollment.enrollment_status == "active",
+                ))
+            faculty = await _count(session, select(func.count(func.distinct(FacultyProfile.id)))
+                .join(FacultyAssignment, FacultyAssignment.faculty_profile_id == FacultyProfile.id)
+                .join(Section, Section.id == FacultyAssignment.section_id)
+                .join(Semester, Semester.id == Section.semester_id)
+                .join(Program, Program.id == Semester.program_id)
+                .join(Department, Department.id == Program.department_id)
+                .where(department_filter, FacultyProfile.institution_id == institution_id))
+        else:
+            programs = sections = students = faculty = 0
+        metrics = [
+            _metric("departments", "Led departments", len(departments), "Departments with your active HOD assignment."),
+            _metric("programs", "Academic programs", programs, "Programs in your department scope."),
+            _metric("sections", "Sections", sections, "Sections across your department programs."),
+            _metric("faculty", "Teaching faculty", faculty, "Faculty with teaching assignments in your departments."),
+            _metric("students", "Active students", students, "Students with active enrollments in your departments."),
+        ]
+
+    elif role in {"principal", "chairman", "institution_admin"}:
+        scope_label = "Institution-wide oversight"
+        departments = [
+            {"id": str(row.id), "name": row.name, "code": row.code}
+            for row in (await session.scalars(
+                select(Department).where(Department.institution_id == institution_id)
+                .order_by(Department.name.asc())
+            )).all()
+        ]
+        department_count = len(departments)
+        programs = await _count(session, select(func.count(Program.id)
+            .join(Department, Department.id == Program.department_id)
+            .where(Department.institution_id == institution_id))
+        )
+        sections = await _count(session, select(func.count(Section.id)
+            .join(Semester, Semester.id == Section.semester_id)
+            .join(Program, Program.id == Semester.program_id)
+            .join(Department, Department.id == Program.department_id)
+            .where(Department.institution_id == institution_id))
+        )
+        students = await _count(session, select(func.count(StudentEnrollment.id)).where(
+            StudentEnrollment.institution_id == institution_id,
+            StudentEnrollment.enrollment_status == "active",
+        ))
+        faculty = await _count(session, select(func.count(FacultyProfile.id)).where(
+            FacultyProfile.institution_id == institution_id,
+            FacultyProfile.status == "active",
+        ))
+        timetable = await _count(session, select(func.count(TimetableSlot.id)).where(
+            TimetableSlot.institution_id == institution_id,
+            TimetableSlot.status == "scheduled",
+        ))
+        attendance = await _count(session, select(func.count(AttendanceSession.id)).where(
+            AttendanceSession.institution_id == institution_id,
+        ))
+        metrics = [
+            _metric("departments", "Departments", department_count, "Academic departments registered."),
+            _metric("programs", "Programs", programs, "Programs across all departments."),
+            _metric("sections", "Sections", sections, "Configured academic sections."),
+            _metric("faculty", "Faculty profiles", faculty, "Active faculty profiles."),
+            _metric("students", "Active students", students, "Active student enrollments."),
+            _metric("timetable", "Scheduled periods", timetable, "Active timetable periods."),
+            _metric("attendance", "Attendance sessions", attendance, "Attendance sessions recorded."),
+        ]
+    else:
+        raise HTTPException(status_code=403, detail="This role does not have a staff dashboard")
+
+    return {
+        "institution_id": str(institution.id),
+        "institution_name": institution.name,
+        "role": role,
+        "scope_label": scope_label,
+        "metrics": metrics,
+        "departments": departments,
+    }
