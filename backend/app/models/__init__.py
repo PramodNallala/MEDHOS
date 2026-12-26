@@ -1,6 +1,10 @@
 from app.models.academics import (
     AcademicYear, Department, Program, Section, Semester, StudentEnrollment, StudentProfile,
 )
+from app.models.academic_operations import (
+    AttendanceCorrection, AttendanceRecord, AttendanceSession, Examination,
+    ExaminationResult, FacultyAssignment, FacultyProfile, SectionMentorAssignment, Subject,
+)
 from app.models.audit_log import AuditLog
 from app.models.institution import Institution
 from app.models.learning import CourseEnrollment, LearningCourse
@@ -9,7 +13,10 @@ from app.models.projects import Project, ProjectParticipant
 from app.models.user import User
 
 __all__ = [
-    "AcademicYear", "AuditLog", "CourseEnrollment", "Department", "Institution",
-    "InstitutionMembership", "LearningCourse", "Program", "Project", "ProjectParticipant",
-    "Section", "Semester", "StudentEnrollment", "StudentProfile", "User",
+    "AcademicYear", "AttendanceCorrection", "AttendanceRecord", "AttendanceSession",
+    "AuditLog", "CourseEnrollment", "Department", "Examination", "ExaminationResult",
+    "FacultyAssignment", "FacultyProfile", "Institution", "InstitutionMembership",
+    "LearningCourse", "Program", "Project", "ProjectParticipant", "Section",
+    "SectionMentorAssignment", "Semester", "StudentEnrollment", "StudentProfile",
+    "Subject", "User",
 ]
