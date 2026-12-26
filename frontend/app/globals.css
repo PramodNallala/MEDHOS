@@ -340,3 +340,20 @@ td > strong small { color: #748098; font-size: 8px; font-weight: 400; }
 .academic-recommendations article > span { color:#a69eff; font:700 11px Manrope; }
 .academic-recommendations p { margin:0; color:#b5bdd0; font-size:10px; line-height:1.65; }
 @media(max-width:760px) { .academic-alert-list { grid-template-columns:1fr; }.academic-insight-heading { flex-direction:column; }.performance-summary { grid-template-columns:1fr; }.performance-summary div { grid-template-columns:1fr auto; align-items:center; } }
+
+
+/* Independent staff workspace navigation */
+.role-workspace { position:relative; }
+.role-workspace-nav { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px; padding:10px; border:1px solid rgba(157,170,204,.14); border-radius:11px; background:rgba(8,12,22,.62); }
+.role-workspace-nav a { display:flex; align-items:center; gap:9px; min-height:38px; padding:0 13px; border:1px solid transparent; border-radius:7px; color:#aeb7ca; font-size:10px; transition:background .18s,border-color .18s,color .18s; }
+.role-workspace-nav a:hover { color:#fff; border-color:rgba(157,170,204,.2); background:rgba(255,255,255,.045); }
+.role-workspace-nav a span { color:#aaa2ff; font-size:14px; }
+.role-faculty .role-workspace-nav { border-color:rgba(115,224,192,.2); }
+.role-faculty .role-workspace-nav a span { color:#73e0c0; }
+.role-hod .role-workspace-nav { border-color:rgba(145,136,255,.25); }
+.role-principal .role-workspace-nav { border-color:rgba(128,200,255,.22); }
+.role-principal .role-workspace-nav a span { color:#80c8ff; }
+.role-chairman .role-workspace-nav { border-color:rgba(240,195,123,.22); }
+.role-chairman .role-workspace-nav a span { color:#f0c37b; }
+.role-workspace [id] { scroll-margin-top:22px; }
+@media(max-width:640px) { .role-workspace-nav { display:grid; grid-template-columns:1fr; }.role-workspace-nav a { min-height:42px; } }
