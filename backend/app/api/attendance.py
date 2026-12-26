@@ -16,7 +16,7 @@ from app.schemas.attendance import (
 from app.services.attendance import (
     AttendanceConflict, AttendanceNotFound, create_attendance_session,
     list_my_attendance_sessions, submit_attendance_roster,
-    list_my_teaching_assignments, get_assigned_section_roster,
+    list_my_teaching_assignments, get_assigned_section_roster, cancel_draft_attendance_session,
 )
 
 router = APIRouter(prefix="/institutions/{institution_id}/attendance", tags=["attendance"])
@@ -95,6 +95,22 @@ async def create_session(
     except IntegrityError as exc:
         await session.rollback()
         raise HTTPException(status_code=409, detail="An attendance session already exists for this section, subject, date and period") from exc
+
+
+@router.post("/sessions/{session_id}/cancel", response_model=AttendanceSessionRead)
+async def cancel_draft_session(
+    institution_id: UUID,
+    session_id: UUID,
+    current_user: User = Depends(get_current_user),
+    _membership: InstitutionMembership = Depends(require_institution_role(*ATTENDANCE_ROLES)),
+    session: AsyncSession = Depends(get_db_session),
+):
+    try:
+        return await cancel_draft_attendance_session(session, current_user, institution_id, session_id)
+    except AttendanceNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except AttendanceConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.post("/sessions/{session_id}/submit", response_model=AttendanceSubmissionResult)
