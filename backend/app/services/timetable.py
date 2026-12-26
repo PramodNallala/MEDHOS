@@ -1,7 +1,7 @@
 """Institution-scoped timetable scheduling and clash detection."""
 from uuid import UUID
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.academic_operations import FacultyAssignment, FacultyProfile, TimetableSlot
