@@ -8,6 +8,7 @@ from app.models.academics import (
     AcademicYear, Department, Program, Section, Semester,
 )
 from app.models.institution import Institution
+from app.models.academic_operations import Subject
 
 
 class AcademicStructureError(Exception):
@@ -175,3 +176,33 @@ async def list_sections(session: AsyncSession, institution_id: UUID):
         .order_by(Section.name.asc())
     )
     return list((await session.scalars(statement)).all())
+
+
+async def create_subject(
+    session: AsyncSession, institution_id: UUID, *, program_id: UUID,
+    code: str, name: str, credits, subject_type: str,
+):
+    await _active_institution(session, institution_id)
+    program = await session.scalar(
+        select(Program).join(Department, Program.department_id == Department.id)
+        .where(Program.id == program_id, Department.institution_id == institution_id)
+    )
+    if program is None:
+        raise AcademicStructureNotFound("Program does not belong to this institution")
+    subject = Subject(
+        institution_id=institution_id, program_id=program_id,
+        code=code.strip().upper(), name=name.strip(),
+        credits=credits, subject_type=subject_type,
+    )
+    session.add(subject)
+    await session.commit()
+    await session.refresh(subject)
+    return subject
+
+
+async def list_subjects(session: AsyncSession, institution_id: UUID):
+    await _active_institution(session, institution_id)
+    return list((await session.scalars(
+        select(Subject).where(Subject.institution_id == institution_id)
+        .order_by(Subject.code.asc())
+    )).all())
