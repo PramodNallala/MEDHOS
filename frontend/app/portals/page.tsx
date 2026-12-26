@@ -16,6 +16,7 @@ type Dashboard = { institution_id: string; institution_name: string; role: strin
 type TeachingAssignment = { id: string; academic_year_id: string; academic_year_name: string; subject_id: string; subject_code: string; subject_name: string; section_id: string; section_name: string; assignment_role: string };
 type AttendanceSession = { id: string; session_date: string; period_number: number; subject_id: string; section_id: string; status: string; topic: string | null };
 type RosterStudent = { student_enrollment_id: string; student_number: string; full_name: string };
+type PendingCorrection = { id: string; attendance_record_id: string; requested_by_user_id: string; previous_status: string; requested_status: string; reason: string; created_at: string; student_number: string; section_name: string; subject_code: string; session_date: string; period_number: number };
 
 export default function StaffPortalsPage() {
   const [role, setRole] = useState<Role>("faculty");
@@ -38,6 +39,8 @@ export default function StaffPortalsPage() {
   const [attendanceRoster,setAttendanceRoster]=useState<RosterStudent[]>([]);
   const [attendanceStatuses,setAttendanceStatuses]=useState<Record<string,string>>({});
   const [attendanceNotice,setAttendanceNotice]=useState("");
+  const [pendingCorrections,setPendingCorrections]=useState<PendingCorrection[]>([]);
+  const [correctionNotice,setCorrectionNotice]=useState("");
 
   const available = access.filter(item => item.role === role);
   const selected = access.find(item => item.institution_id === institutionId && item.role === role);
@@ -69,7 +72,7 @@ export default function StaffPortalsPage() {
   }
 
   function signOut() {
-    setToken(""); setPassword(""); setAccess([]); setInstitutionId(""); setActivePortal(false); setDashboard(null); setTeachingAssignments([]); setAttendanceSessions([]); setActiveAttendanceSession(null); setAttendanceRoster([]); setAttendanceStatuses({}); setError("");
+    setToken(""); setPassword(""); setAccess([]); setInstitutionId(""); setActivePortal(false); setDashboard(null); setTeachingAssignments([]); setAttendanceSessions([]); setActiveAttendanceSession(null); setAttendanceRoster([]); setAttendanceStatuses({}); setPendingCorrections([]); setCorrectionNotice(""); setError("");
   }
 
   async function openWorkspace() {
@@ -82,6 +85,12 @@ export default function StaffPortalsPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.detail || "Unable to load your live role dashboard.");
       setDashboard(result);
+      if (role === "hod") {
+        const correctionsResponse = await fetch(`${API}/api/v1/institutions/${selected.institution_id}/attendance/corrections/pending`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+        const corrections = await correctionsResponse.json();
+        if (!correctionsResponse.ok) throw new Error(corrections.detail || "Unable to load your department correction queue.");
+        setPendingCorrections(corrections);
+      }
       if (role === "faculty") {
         const attendanceBase = `${API}/api/v1/institutions/${selected.institution_id}/attendance`;
         const headers = { Authorization: `Bearer ${token}` };
@@ -98,6 +107,24 @@ export default function StaffPortalsPage() {
       setActivePortal(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load dashboard.");
+    } finally { setBusy(false); }
+  }
+
+  async function reviewCorrection(correctionId: string, decision: "approved" | "rejected") {
+    if (!selected) return;
+    setBusy(true); setError(""); setCorrectionNotice("");
+    try {
+      const response = await fetch(`${API}/api/v1/institutions/${selected.institution_id}/attendance/corrections/${correctionId}/review`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ decision, review_note: null }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Unable to review correction.");
+      setPendingCorrections(items => items.filter(item => item.id !== correctionId));
+      setCorrectionNotice(decision === "approved" ? "Correction approved. The attendance record has been updated." : "Correction rejected. The original attendance record remains unchanged.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to review correction.");
     } finally { setBusy(false); }
   }
 
@@ -214,6 +241,21 @@ export default function StaffPortalsPage() {
             </div>}
             {attendanceNotice && <div className="setup-alert" role="status">{attendanceNotice}</div>}
             <div className="staff-attendance-history"><h4>My attendance sessions</h4>{attendanceSessions.length?attendanceSessions.slice(0,8).map(item=><article key={item.id}><span>{item.session_date} · Period {item.period_number}</span><strong>{item.status.toUpperCase()}</strong></article>):<p>No attendance sessions recorded yet.</p>}</div>
+          </section>}
+          {role === "hod" && <section className="staff-department-list">
+            <div className="setup-eyebrow">ACADEMIC QUALITY · APPROVAL QUEUE</div>
+            <h3>Attendance correction requests</h3>
+            <p>Review requests only from departments where you hold an active HOD assignment. Approval updates the locked attendance record; rejection preserves its original status.</p>
+            {correctionNotice && <div className="setup-alert" role="status">{correctionNotice}</div>}
+            {pendingCorrections.length ? <div className="staff-attendance-history">
+              {pendingCorrections.map(item => <article key={item.id} className="staff-correction-item">
+                <div><strong>{item.student_number} · {item.section_name}</strong><span>{item.subject_code} · {item.session_date} · Period {item.period_number}</span><span>{item.previous_status.toUpperCase()} → {item.requested_status.toUpperCase()}</span><small>Reason: {item.reason}</small></div>
+                <div className="staff-correction-actions">
+                  <button className="setup-primary" disabled={busy} onClick={() => reviewCorrection(item.id, "approved")}>Approve</button>
+                  <button className="setup-secondary" disabled={busy} onClick={() => reviewCorrection(item.id, "rejected")}>Reject</button>
+                </div>
+              </article>)}
+            </div> : <p>No pending correction requests in your department scope.</p>}
           </section>}
           {dashboard.timetable_slots.length>0 && <section className="staff-department-list"><div className="setup-eyebrow">FACULTY WEEKLY SCHEDULE</div><h3>My scheduled classes</h3><div className="staff-timetable-list">{dashboard.timetable_slots.map((slot,index)=><article key={`${slot.day_of_week}-${slot.period_number}-${index}`}><div><strong>{["","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][slot.day_of_week]} · Period {slot.period_number}</strong><span>{slot.subject_code} · {slot.subject_name} · {slot.section_name}</span></div><small>{slot.starts_at.slice(0,5)}–{slot.ends_at.slice(0,5)} · {slot.room_name||"Room TBA"}</small></article>)}</div></section>}
           {dashboard.departments.length>0 && <section className="staff-department-list"><div className="setup-eyebrow">{role==="hod"?"YOUR LEADERSHIP SCOPE":"ACADEMIC STRUCTURE"}</div><h3>Departments</h3><div className="staff-department-grid">{dashboard.departments.map(department=><article key={department.id}><strong>{department.name}</strong><span>{department.code}</span></article>)}</div></section>}
