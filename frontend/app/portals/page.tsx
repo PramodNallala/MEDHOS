@@ -92,6 +92,11 @@ export default function StaffPortalsPage() {
       {activePortal && selected && <div className="staff-workspace">
         <div className="staff-workspace-top"><div><div className="setup-eyebrow">{selected.institution_name.toUpperCase()}</div><h2>{portal.label} Workspace</h2><p>{portal.description}</p></div><button className="setup-secondary" onClick={signOut}>Sign out</button></div>
         <div className="staff-welcome"><span className="staff-welcome-icon">✦</span><div><strong>Welcome to MEDHOS, {portal.label}.</strong><span>Your identity and {role.toUpperCase()} access were verified against this institution's active membership.</span></div></div>
+        {(role === "chairman" || role === "principal") && <div className="staff-admin-links">
+          <a className="setup-secondary" href="/institution/staff">Staff invitations & access ↗</a>
+          <a className="setup-secondary" href="/institution/academic-staff">Faculty & HOD management ↗</a>
+          <a className="setup-secondary" href="/institution/setup">Academic structure setup ↗</a>
+        </div>}
         <div className="staff-module-grid">
           {(role === "faculty" ? ["My classes", "Attendance", "Assessments", "Student progress"] :
             role === "hod" ? ["Department overview", "Faculty & workload", "Academic performance", "Attendance analytics"] :
