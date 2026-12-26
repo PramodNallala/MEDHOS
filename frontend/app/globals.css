@@ -248,3 +248,7 @@ td > strong small { color: #748098; font-size: 8px; font-weight: 400; }
   .staff-invitation-row { flex-direction: column; }
   .staff-invitation-actions { width: 100%; justify-content: space-between; }
 }
+
+
+.staff-admin-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0; }
+.staff-admin-links a { display: inline-flex; align-items: center; text-decoration: none; }
