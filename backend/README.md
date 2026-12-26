@@ -69,6 +69,14 @@ Institution-scoped authorization is provided by `require_institution_role(...)`,
 
 This is the initial authentication foundation, not a complete production identity platform. Refresh-token rotation/revocation, email verification, password reset, MFA, login rate limiting, security monitoring and end-to-end database-backed API tests remain future work. Configure a unique secret key and production HTTPS/CORS/rate-limiting controls before deployment.
 
+## Institution authorization and audit trail
+
+Institution-scoped routes can use `require_institution_role("principal", "chairman")`. The dependency verifies the bearer-authenticated user has an active membership for the institution ID in the route and an allowed role. Global learning accounts remain independent of institution membership.
+
+The audit service exposes `record_audit_event(...)` for institutional operations. It strips credential-like keys from metadata and writes events to the existing `audit_logs` table. The read endpoint is `GET /api/v1/institutions/{institution_id}/audit-logs?limit=50&offset=0`; only active `chairman`, `principal`, or `auditor` memberships can read that institution's events. Call the audit writer from the same database transaction as the business operation so the record commits or rolls back with it.
+
+The audit table is not yet database-enforced append-only, and not every business operation is automatically audited. Production hardening still requires restricted database privileges, tamper-evident retention/export, and audited integration across fees, attendance, examinations, membership and account administration.
+
 ## Run tests
 
 ```bash
