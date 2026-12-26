@@ -19,8 +19,8 @@ type RosterStudent = { student_enrollment_id: string; student_number: string; fu
 type CorrectionRecord = { attendance_record_id: string; student_enrollment_id: string; student_number: string; full_name: string; status: string };
 type PendingCorrection = { id: string; attendance_record_id: string; requested_by_user_id: string; previous_status: string; requested_status: string; reason: string; created_at: string; student_number: string; section_name: string; subject_code: string; session_date: string; period_number: number };
 
-export default function StaffPortalsPage() {
-  const [role, setRole] = useState<Role>("faculty");
+export default function StaffPortalsPage({ initialRole = "faculty", showRoleChooser = true }: { initialRole?: Role; showRoleChooser?: boolean }) {
+  const [role, setRole] = useState<Role>(initialRole);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [token, setToken] = useState("");
@@ -235,18 +235,19 @@ export default function StaffPortalsPage() {
     </section>
     <section className="setup-card">
       {!activePortal ? <>
-        <div className="portal-role-grid">
+        {showRoleChooser && <div className="portal-role-grid">
           {portals.map(item => <button type="button" key={item.role} className={role === item.role ? "portal-role-card selected" : "portal-role-card"} onClick={() => { setRole(item.role); setInstitutionId(""); setError(""); }}>
             <span className="portal-role-icon">{item.label === "Faculty" ? "✎" : item.label === "HOD" ? "⌘" : item.label === "Principal" ? "▥" : "◇"}</span>
             <strong>{item.label} Login</strong><small>{item.description}</small>
           </button>)}
-        </div>
+        </div>}
         <form className="setup-form" onSubmit={login}>
-          <div><div className="setup-eyebrow">{role.toUpperCase()} WORKSPACE</div><h2>{portal.title}</h2><p>Use your existing MEDHOS account. Role access is read from your active institution membership, never from a self-selected form value.</p></div>
+          <div><div className="setup-eyebrow">{role.toUpperCase()} WORKSPACE</div><h2>{portal.title}</h2><p>Sign in to your dedicated {portal.label} workspace. MEDHOS verifies your active institution membership before granting access.</p></div>
           <label>Work email<input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} placeholder="name@institution.edu" /></label>
           <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter your password" /></label>
           {error && <div className="setup-alert error" role="alert">{error}</div>}
-          <button className="setup-primary" disabled={busy}>{busy ? "Verifying identity & role…" : `Continue to ${portal.label} login ↗`}</button>
+          <button className="setup-primary" disabled={busy}>{busy ? "Verifying identity & role…" : `Sign in to ${portal.label} ↗`}</button>
+          {!showRoleChooser && <a className="setup-secondary" href="/portals">← Back to all staff sign-ins</a>}
         </form>
       </> : null}
       {token && !activePortal && available.length > 0 && <div className="setup-form portal-institution-picker">
