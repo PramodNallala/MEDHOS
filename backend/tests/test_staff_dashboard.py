@@ -175,3 +175,52 @@ def test_faculty_subject_intelligence_validates_session_and_attendance_breakdown
     assert insight.subject_code == "CS401"
     assert insight.sessions_locked + insight.sessions_draft == insight.sessions_total
     assert insight.present + insight.absent + insight.late + insight.excused == insight.records_marked
+
+
+
+def test_principal_academic_intelligence_validates_published_results_only_metrics():
+    dashboard = StaffDashboardResponse(
+        institution_id="11111111-1111-4111-8111-111111111111",
+        institution_name="MEDHOS Demo University",
+        role="principal",
+        scope_label="Institution-wide operational oversight",
+        metrics=[],
+        departments=[],
+        principal_academic_insights=[{
+            "department_id": "22222222-2222-4222-8222-222222222222",
+            "department_name": "Computer Science",
+            "department_code": "CSE",
+            "examinations_total": 8,
+            "examinations_with_published_results": 6,
+            "published_result_records": 480,
+            "average_published_percentage": 68.42,
+        }],
+    )
+
+    insight = dashboard.principal_academic_insights[0]
+    assert insight.examinations_total == 8
+    assert insight.examinations_with_published_results == 6
+    assert insight.published_result_records == 480
+    assert insight.average_published_percentage == 68.42
+
+
+def test_principal_academic_intelligence_allows_no_published_results():
+    dashboard = StaffDashboardResponse(
+        institution_id="11111111-1111-4111-8111-111111111111",
+        institution_name="MEDHOS Demo University",
+        role="principal",
+        scope_label="Institution-wide operational oversight",
+        metrics=[],
+        departments=[],
+        principal_academic_insights=[{
+            "department_id": "22222222-2222-4222-8222-222222222222",
+            "department_name": "Computer Science",
+            "department_code": "CSE",
+            "examinations_total": 2,
+            "examinations_with_published_results": 0,
+            "published_result_records": 0,
+            "average_published_percentage": None,
+        }],
+    )
+
+    assert dashboard.principal_academic_insights[0].average_published_percentage is None
