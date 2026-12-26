@@ -1,6 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
+from app.services.staff_dashboard import _chairman_portfolio_metrics
 from app.schemas.staff_dashboard import (
     DashboardDepartment, DashboardMetric, StaffDashboardResponse,
 )
