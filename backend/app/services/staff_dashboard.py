@@ -6,7 +6,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.academic_operations import (
-    AttendanceRecord, AttendanceSession, FacultyAssignment, FacultyProfile, Subject, TimetableSlot,
+    AttendanceRecord, AttendanceSession, Examination, ExaminationResult, FacultyAssignment, FacultyProfile, Subject, TimetableSlot,
 )
 from app.models.academics import (
     Department, Program, Section, Semester, StudentEnrollment,
@@ -58,6 +58,7 @@ async def get_staff_dashboard(
     department_insights: list[dict] = []
     timetable_slots: list[dict] = []
     faculty_subject_insights: list[dict] = []
+    principal_academic_insights: list[dict] = []
     scope_label = "Institution-wide"
 
     if role == "faculty":
@@ -305,6 +306,64 @@ async def get_staff_dashboard(
             _metric("timetable", "Scheduled periods", timetable, "Active timetable periods."),
             _metric("attendance", "Attendance sessions", attendance, "Attendance sessions recorded."),
         ]
+        if role == "principal":
+            academic_rows = (await session.execute(
+                select(
+                    Department.id.label("department_id"),
+                    Department.name.label("department_name"),
+                    Department.code.label("department_code"),
+                    func.count(func.distinct(Examination.id)).label("examinations_total"),
+                    func.count(func.distinct(case(
+                        (ExaminationResult.published.is_(True), Examination.id),
+                    ))).label("examinations_with_published_results"),
+                    func.count(case(
+                        (ExaminationResult.published.is_(True), ExaminationResult.id),
+                    )).label("published_result_records"),
+                    func.avg(case(
+                        (
+                            ExaminationResult.published.is_(True),
+                            ExaminationResult.marks_obtained / Examination.maximum_marks * 100,
+                        ),
+                        else_=None,
+                    )).label("average_published_percentage"),
+                )
+                .join(Program, Program.department_id == Department.id)
+                .join(Subject, Subject.program_id == Program.id)
+                .outerjoin(Examination, Examination.subject_id == Subject.id)
+                .outerjoin(ExaminationResult, ExaminationResult.examination_id == Examination.id)
+                .where(Department.institution_id == institution_id)
+                .group_by(Department.id, Department.name, Department.code)
+                .order_by(Department.name.asc())
+            )).all()
+            principal_academic_insights = [
+                {
+                    "department_id": str(row.department_id),
+                    "department_name": row.department_name,
+                    "department_code": row.department_code,
+                    "examinations_total": int(row.examinations_total or 0),
+                    "examinations_with_published_results": int(row.examinations_with_published_results or 0),
+                    "published_result_records": int(row.published_result_records or 0),
+                    "average_published_percentage": (
+                        round(float(row.average_published_percentage), 2)
+                        if row.average_published_percentage is not None else None
+                    ),
+                }
+                for row in academic_rows
+            ]
+            metrics.extend([
+                _metric(
+                    "examinations",
+                    "Examinations scheduled",
+                    sum(item["examinations_total"] for item in principal_academic_insights),
+                    "Examination records configured across institution departments.",
+                ),
+                _metric(
+                    "published_results",
+                    "Published result records",
+                    sum(item["published_result_records"] for item in principal_academic_insights),
+                    "Student result records explicitly published by authorized evaluators.",
+                ),
+            ])
         if role == "chairman":
             metrics = _chairman_portfolio_metrics(metrics)
     else:
@@ -320,4 +379,5 @@ async def get_staff_dashboard(
         "department_insights": department_insights,
         "timetable_slots": timetable_slots,
         "faculty_subject_insights": faculty_subject_insights,
+        "principal_academic_insights": principal_academic_insights,
     }
