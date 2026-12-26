@@ -110,11 +110,12 @@ export default function StaffPortalsPage() {
       const base = `${API}/api/v1/institutions/${selected.institution_id}/attendance`;
       const response = await fetch(`${base}/sessions`,{method:"POST",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify({academic_year_id:assignment.academic_year_id,subject_id:assignment.subject_id,section_id:assignment.section_id,session_date:attendanceDate,period_number:Number(attendancePeriod),topic:attendanceTopic||null})});
       const session = await response.json(); if(!response.ok) throw new Error(session.detail||"Could not create attendance session.");
+      setActiveAttendanceSession(session);
       const params = new URLSearchParams({subject_id:assignment.subject_id,academic_year_id:assignment.academic_year_id});
       const rosterResponse = await fetch(`${base}/sections/${assignment.section_id}/roster?${params.toString()}`,{headers:{Authorization:`Bearer ${token}`},cache:"no-store"});
       const roster = await rosterResponse.json(); if(!rosterResponse.ok) throw new Error(roster.detail||"Could not load the assigned student roster.");
       if(!roster.length) throw new Error("This section has no active student enrollments.");
-      setActiveAttendanceSession(session); setAttendanceRoster(roster); setAttendanceStatuses({});
+      setAttendanceRoster(roster); setAttendanceStatuses({});
       const sessionsResponse=await fetch(`${base}/sessions`,{headers:{Authorization:`Bearer ${token}`},cache:"no-store"});
       if(sessionsResponse.ok) setAttendanceSessions(await sessionsResponse.json());
       setAttendanceNotice(`Roster loaded: ${roster.length} students. Select each student's attendance status before locking.`);
@@ -208,7 +209,7 @@ export default function StaffPortalsPage() {
               <button className="setup-primary" disabled={busy||!teachingAssignments.length}>{busy?"Loading roster…":"Create session & load student roster ↗"}</button>
             </form> : <div className="staff-attendance-roster"><div className="staff-attendance-session"><strong>{activeAttendanceSession.session_date} · Period {activeAttendanceSession.period_number}</strong><span>{attendanceRoster.length} active students · Draft session</span></div>
               {attendanceRoster.map(student=><label className="staff-attendance-student" key={student.student_enrollment_id}><span><strong>{student.full_name}</strong><small>{student.student_number}</small></span><select required value={attendanceStatuses[student.student_enrollment_id]||""} onChange={e=>setAttendanceStatuses(current=>({...current,[student.student_enrollment_id]:e.target.value}))}><option value="">Choose status</option><option value="present">Present</option><option value="absent">Absent</option><option value="late">Late</option><option value="excused">Excused</option></select></label>)}
-              <button className="setup-primary" disabled={busy||attendanceRoster.some(student=>!attendanceStatuses[student.student_enrollment_id])} onClick={submitAttendance}>{busy?"Saving attendance…":"Submit & lock attendance ↗"}</button>
+              <button className="setup-primary" disabled={busy||attendanceRoster.length===0||attendanceRoster.some(student=>!attendanceStatuses[student.student_enrollment_id])} onClick={submitAttendance}>{busy?"Saving attendance…":"Submit & lock attendance ↗"}</button>
               <button className="setup-secondary" disabled={busy} onClick={cancelAttendanceDraft}>Cancel draft</button>
             </div>}
             {attendanceNotice && <div className="setup-alert" role="status">{attendanceNotice}</div>}
