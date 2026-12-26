@@ -87,22 +87,25 @@ It returns the signed-in user's active student enrollment context, attendance to
 
 If a user has no active enrollment for the institution, the endpoint returns 404. Multiple active enrollments for the same user/institution return 409 until institution data is corrected. If outstanding invoices contain more than one currency, the aggregate amount is set to zero and currency is reported as `MULTI` rather than adding unlike currencies.
 
+## Institution onboarding and review
+
+- `GET /api/v1/institutions` returns a paginated public directory of active institutions.
+- `POST /api/v1/institutions/register` requires a bearer access token and submits an institution for platform review.
+- New institutions use `pending_review`; the submitting user's `institution_admin` membership remains `pending`.
+- `POST /api/v1/institutions/{institution_id}/review` accepts `{"decision":"approve"|"reject","reason":"..." }`. It requires the authenticated user's email to be in `PLATFORM_ADMIN_EMAILS`.
+- Approval changes the institution to `active` and activates its initial administrator membership in the same database transaction. Rejection changes both statuses to `rejected`.
+- Every review writes an audit event in the same transaction. Only a pending institution can be reviewed; repeated decisions return a conflict.
+- Configure `PLATFORM_ADMIN_EMAILS=ops@example.org,security@example.org` in the server environment. If the allowlist is empty, platform review actions are denied to everyone.
+- Institution metadata includes location, website, contact email, optional logo URL and JSON branding tokens. Actual image storage/upload and an admin review dashboard are not implemented yet.
+
 ## Run tests
 
 ```bash
 pytest
 ```
 
-The test suite includes unit tests for password hashing, token validation, learning recommendations, assessments, starter curriculum integrity and dashboard attendance calculations. Tests have been authored but must be executed in a configured local/test environment.
+The test suite includes unit tests for password hashing, token validation, learning recommendations, assessments, starter curriculum integrity and dashboard calculations. Tests must be executed in a configured local/test environment.
 
 ## Initial schema
 
 The schema includes global users, optional institution memberships, institution and academic records, finance, learning, projects, SkillMatrix, achievements and notifications. Apply migrations before using the database. Review migration behavior and run migration tests against a disposable PostgreSQL database before production use.
-
-## Institution onboarding
-
-- `GET /api/v1/institutions` returns a paginated public directory of active institutions. Supports `search`, `limit` (1–50), and `offset`.
-- `POST /api/v1/institutions/register` requires a bearer access token and submits an institution for platform review.
-- New institution records use `pending_review`; the submitting user's `institution_admin` membership remains `pending`. Registration does not self-approve or grant active tenant access.
-- Institution metadata includes city, state, country, website, contact email, optional logo URL, and JSON branding tokens. Actual image storage/upload and platform-admin approval tooling are not implemented yet.
-- Apply Alembic revision `0008_institution_onboarding` before using these fields.
