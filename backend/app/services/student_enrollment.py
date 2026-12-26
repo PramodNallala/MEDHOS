@@ -103,7 +103,7 @@ async def enroll_students(
                     Section.id == section_id,
                     Semester.program_id == program.id,
                     Semester.academic_year_id == year.id,
-                )
+                ).with_for_update()
             )
             if section is None:
                 raise StudentEnrollmentNotFound(
@@ -126,8 +126,9 @@ async def enroll_students(
                 institution_id=institution_id, user_id=user.id, role="student", status="active"
             ))
         elif membership.status != "active":
-            membership.status = "active"
-            membership.role = "student"
+            raise StudentEnrollmentConflict(
+                f"{user.email} has a non-active institution membership; resolve it before enrollment"
+            )
 
         enrollment = StudentEnrollment(
             student_profile_id=profile_by_user[user.id].id,
