@@ -315,3 +315,28 @@ td > strong small { color: #748098; font-size: 8px; font-weight: 400; }
 .staff-correction-request label { display:grid; gap:6px; color:#c7cadd; font-size:10px; }
 .staff-correction-request select,.staff-correction-request textarea { width:100%; min-height:38px; padding:9px 10px; border:1px solid rgba(157,170,204,.22); border-radius:7px; background:#101626; color:#e7e9f2; font:inherit; }
 .staff-correction-request textarea { resize:vertical; }
+
+
+/* Student academic intelligence */
+.academic-alert-panel,.academic-recommendations { margin:20px 0; padding:20px; border:1px solid rgba(237,177,105,.2); border-radius:12px; background:linear-gradient(145deg,rgba(57,40,29,.24),rgba(16,21,34,.7)); }
+.academic-insight-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.academic-insight-heading h2,.academic-recommendations h2 { margin:7px 0 5px; color:#e8e9f3; font:700 17px Manrope,sans-serif; }
+.academic-insight-heading p { margin:0; color:#929bb0; font-size:10px; line-height:1.6; }
+.academic-alert-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:15px; }
+.academic-alert { display:grid; gap:8px; padding:13px; border:1px solid rgba(237,177,105,.18); border-radius:8px; background:rgba(237,177,105,.045); }
+.academic-alert.critical { border-color:rgba(240,112,126,.27); background:rgba(240,112,126,.055); }
+.academic-alert div { display:flex; justify-content:space-between; flex-wrap:wrap; gap:7px; }
+.academic-alert strong { color:#f0d2a7; font-size:11px; }
+.academic-alert.critical strong { color:#ffb1b8; }
+.academic-alert span,.academic-alert small { color:#aab2c5; font-size:9px; line-height:1.5; }
+.performance-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin:15px 0; }
+.performance-summary div { display:grid; gap:7px; padding:12px; border:1px solid rgba(157,170,204,.13); border-radius:8px; background:rgba(7,11,20,.24); }
+.performance-summary span { color:#8792aa; font-size:8px; letter-spacing:.7px; }
+.performance-summary strong { color:#e5e4f4; font:700 18px Manrope,sans-serif; text-transform:capitalize; }
+.performance-summary .trend-improving { color:#83d9b7; }.performance-summary .trend-declining { color:#ff9ca7; }.performance-summary .trend-stable { color:#c9c2ff; }.performance-summary .trend-insufficient_data { color:#929bb0; font-size:13px; }
+.academic-recommendations { border-color:rgba(143,134,255,.18); background:linear-gradient(145deg,rgba(44,39,87,.2),rgba(16,21,34,.7)); }
+.academic-recommendations > div:last-child { display:grid; gap:8px; margin-top:13px; }
+.academic-recommendations article { display:flex; align-items:flex-start; gap:12px; padding:11px; border:1px solid rgba(157,170,204,.12); border-radius:8px; background:rgba(7,11,20,.24); }
+.academic-recommendations article > span { color:#a69eff; font:700 11px Manrope; }
+.academic-recommendations p { margin:0; color:#b5bdd0; font-size:10px; line-height:1.65; }
+@media(max-width:760px) { .academic-alert-list { grid-template-columns:1fr; }.academic-insight-heading { flex-direction:column; }.performance-summary { grid-template-columns:1fr; }.performance-summary div { grid-template-columns:1fr auto; align-items:center; } }
