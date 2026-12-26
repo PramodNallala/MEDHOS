@@ -22,14 +22,21 @@ def upgrade() -> None:
         sa.Column("revoked_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        sa.UniqueConstraint("institution_id", "email", "role", "accepted_at", name="uq_staff_invite_pending_identity"),
     )
     op.create_index("ix_staff_invitations_institution_id", "staff_invitations", ["institution_id"])
     op.create_index("ix_staff_invitations_email", "staff_invitations", ["email"])
     op.create_index("ix_staff_invitations_expires_at", "staff_invitations", ["expires_at"])
+    op.create_index(
+        "uq_staff_invitation_pending_identity",
+        "staff_invitations",
+        ["institution_id", "email", "role"],
+        unique=True,
+        postgresql_where=sa.text("accepted_at IS NULL AND revoked_at IS NULL"),
+    )
 
 
 def downgrade() -> None:
+    op.drop_index("uq_staff_invitation_pending_identity", table_name="staff_invitations")
     op.drop_index("ix_staff_invitations_expires_at", table_name="staff_invitations")
     op.drop_index("ix_staff_invitations_email", table_name="staff_invitations")
     op.drop_index("ix_staff_invitations_institution_id", table_name="staff_invitations")
