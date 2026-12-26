@@ -1,3 +1,7 @@
+from app.models.achievements_notifications import (
+    AchievementAward, AchievementDefinition, NotificationContact,
+    NotificationDelivery, NotificationEvent, NotificationPreference,
+)
 from app.models.academics import (
     AcademicYear, Department, Program, Section, Semester, StudentEnrollment, StudentProfile,
 )
@@ -33,6 +37,8 @@ __all__ = [
     "PaymentReconciliationBatch", "PaymentReconciliationItem", "SectionMentorAssignment",
     "Semester", "StudentConcession", "StudentEnrollment", "StudentProfile",
     "Subject", "User",
+    "AchievementAward", "AchievementDefinition", "NotificationContact",
+    "NotificationDelivery", "NotificationEvent", "NotificationPreference",
     "AptitudeAttempt",
     "AptitudeQuestion",
     "AptitudeTest",
