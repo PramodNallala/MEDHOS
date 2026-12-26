@@ -72,10 +72,14 @@ async def _create_invitation(
         StaffInvitation.role == role,
         StaffInvitation.accepted_at.is_(None),
         StaffInvitation.revoked_at.is_(None),
-        StaffInvitation.expires_at > datetime.now(timezone.utc),
-    ))
+    ).with_for_update())
     if pending is not None:
-        raise StaffInvitationConflict("A pending invitation already exists for this email and role")
+        expires_at = pending.expires_at
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        if expires_at > datetime.now(timezone.utc):
+            raise StaffInvitationConflict("A pending invitation already exists for this email and role")
+        pending.revoked_at = datetime.now(timezone.utc)
 
     token = secrets.token_urlsafe(36)
     invitation = StaffInvitation(
