@@ -9,7 +9,7 @@ from app.models.academic_operations import (
     AttendanceRecord, AttendanceSession, FacultyAssignment, FacultyProfile, Subject,
 )
 from app.models.academics import (
-    AcademicYear, Department, Program, Section, Semester, StudentEnrollment,
+    AcademicYear, Department, Program, Section, Semester, StudentEnrollment, StudentProfile,
 )
 from app.models.user import User
 
@@ -157,3 +157,73 @@ async def list_my_attendance_sessions(
         )
         .order_by(AttendanceSession.session_date.desc(), AttendanceSession.period_number.desc())
     )).all())
+
+
+async def list_my_teaching_assignments(
+    session: AsyncSession, user: User, institution_id: UUID,
+):
+    profile = await _faculty_profile(session, institution_id, user.id)
+    rows = (await session.execute(
+        select(
+            FacultyAssignment.id,
+            AcademicYear.id,
+            AcademicYear.name,
+            Subject.id,
+            Subject.code,
+            Subject.name,
+            Section.id,
+            Section.name,
+            FacultyAssignment.assignment_role,
+        )
+        .join(AcademicYear, AcademicYear.id == FacultyAssignment.academic_year_id)
+        .join(Subject, Subject.id == FacultyAssignment.subject_id)
+        .join(Section, Section.id == FacultyAssignment.section_id)
+        .where(FacultyAssignment.faculty_profile_id == profile.id)
+        .order_by(AcademicYear.starts_on.desc(), Subject.code, Section.name)
+    )).all()
+    return [
+        {
+            "id": row[0],
+            "academic_year_id": row[1],
+            "academic_year_name": row[2],
+            "subject_id": row[3],
+            "subject_code": row[4],
+            "subject_name": row[5],
+            "section_id": row[6],
+            "section_name": row[7],
+            "assignment_role": row[8],
+        }
+        for row in rows
+    ]
+
+
+async def get_assigned_section_roster(
+    session: AsyncSession, user: User, institution_id: UUID, *,
+    academic_year_id: UUID, subject_id: UUID, section_id: UUID,
+):
+    profile = await _faculty_profile(session, institution_id, user.id)
+    assignment = await session.scalar(select(FacultyAssignment).where(
+        FacultyAssignment.faculty_profile_id == profile.id,
+        FacultyAssignment.academic_year_id == academic_year_id,
+        FacultyAssignment.subject_id == subject_id,
+        FacultyAssignment.section_id == section_id,
+    ))
+    if assignment is None:
+        raise AttendanceNotFound("You are not assigned to this subject and section")
+    rows = (await session.execute(
+        select(StudentEnrollment.id, StudentEnrollment.student_number, User.full_name)
+        .join(StudentProfile, StudentProfile.id == StudentEnrollment.student_profile_id)
+        .join(User, User.id == StudentProfile.user_id)
+        .where(
+            StudentEnrollment.institution_id == institution_id,
+            StudentEnrollment.academic_year_id == academic_year_id,
+            StudentEnrollment.section_id == section_id,
+            StudentEnrollment.enrollment_status == "active",
+            User.status == "active",
+        )
+        .order_by(StudentEnrollment.student_number.asc())
+    )).all()
+    return [
+        {"student_enrollment_id": row[0], "student_number": row[1], "full_name": row[2]}
+        for row in rows
+    ]
