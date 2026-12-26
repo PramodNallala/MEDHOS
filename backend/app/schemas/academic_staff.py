@@ -95,3 +95,10 @@ class DepartmentHeadRead(BaseModel):
     starts_on: date
     ends_on: date | None
     notes: str | None
+
+
+class EligibleFacultyUserRead(BaseModel):
+    user_id: UUID
+    email: str
+    full_name: str
+    role: str
