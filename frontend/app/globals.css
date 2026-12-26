@@ -27,6 +27,7 @@ button { cursor: pointer; }
 .brand-mark { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px; color: white; font: 800 23px Manrope, sans-serif; background: linear-gradient(145deg, #aaa3ff, #6456d9); box-shadow: 0 8px 28px rgba(117,102,255,.27); }
 .brand-lockup strong, .sidebar-brand strong { display: block; font: 800 17px Manrope, sans-serif; letter-spacing: 1.5px; }
 .brand-lockup span, .sidebar-brand span { display: block; margin-top: 3px; color: #7d86a0; font-size: 9px; letter-spacing: 2.2px; }
+.brand-lockup .brand-tagline { margin-top: 6px; color: #8e9ab5; font-size: 8px; letter-spacing: 1px; }
 .eyebrow, .aside-kicker { color: #9a91ff; font-size: 9px; font-weight: 700; letter-spacing: 2px; }
 .login-card > .eyebrow { margin-top: 70px; }
 .login-card h1 { margin: 17px 0 14px; font: 800 clamp(36px, 4vw, 52px)/1.12 Manrope, sans-serif; letter-spacing: -2px; }
@@ -34,8 +35,8 @@ button { cursor: pointer; }
 .login-copy { max-width: 420px; color: #9aa3b7; font-size: 14px; line-height: 1.8; }
 .login-form { display: grid; gap: 10px; margin-top: 34px; }
 .login-form label { margin-top: 8px; color: #c4cad8; font-size: 11px; font-weight: 600; }
-.login-form input { width: 100%; height: 48px; padding: 0 15px; color: #f5f5fb; outline: none; border: 1px solid #262d40; border-radius: 9px; background: #111624; transition: border .2s, box-shadow .2s; }
-.login-form input:focus { border-color: #8d83ff; box-shadow: 0 0 0 3px rgba(141,131,255,.12); }
+.login-form input, .login-form select { width: 100%; height: 48px; padding: 0 15px; color: #f5f5fb; outline: none; border: 1px solid #262d40; border-radius: 9px; background: #111624; transition: border .2s, box-shadow .2s; }
+.login-form input:focus, .login-form select:focus { border-color: #8d83ff; box-shadow: 0 0 0 3px rgba(141,131,255,.12); }
 .login-form input::placeholder { color: #606a80; }
 .primary-button { border: 0; border-radius: 9px; color: #fff; background: linear-gradient(100deg, #786de8, #9187ff); font-weight: 700; box-shadow: 0 10px 25px rgba(111,99,228,.2); }
 .login-button { display: flex; align-items: center; justify-content: space-between; height: 50px; padding: 0 17px; margin-top: 13px; }
