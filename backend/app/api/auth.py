@@ -10,6 +10,7 @@ from app.core.security import (
 from app.db.session import get_db_session
 from app.models.user import User
 from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserPublic
+from app.schemas.institution_access import MyInstitutionAccessResponse
 from app.api.dependencies import get_current_user
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
@@ -77,11 +78,11 @@ async def read_current_user(
 
 
 
-@router.get("/me/access")
+@router.get("/me/access", response_model=MyInstitutionAccessResponse)
 async def read_my_institution_access(
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_db_session),
-) -> dict:
+) -> MyInstitutionAccessResponse:
     """Return active institution roles for the authenticated global identity."""
     from app.models.institution import Institution
     from app.models.membership import InstitutionMembership
@@ -96,8 +97,7 @@ async def read_my_institution_access(
         )
         .order_by(Institution.name.asc(), InstitutionMembership.role.asc())
     )).all()
-    return {
-        "items": [
+    return MyInstitutionAccessResponse(items=[
             {
                 "institution_id": membership.institution_id,
                 "institution_name": institution.name,
@@ -105,5 +105,4 @@ async def read_my_institution_access(
                 "role": membership.role.strip().lower(),
             }
             for membership, institution in rows
-        ]
-    }
+        ])
