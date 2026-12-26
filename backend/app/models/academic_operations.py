@@ -37,7 +37,7 @@ class Subject(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 class FacultyAssignment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "faculty_assignments"
-    __table_args__ = (UniqueConstraint("faculty_profile_id", "subject_id", "section_id", name="uq_faculty_subject_section"),)
+    __table_args__ = (UniqueConstraint("faculty_profile_id", "subject_id", "section_id", "academic_year_id", name="uq_faculty_subject_section_year"),)
 
     faculty_profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("faculty_profiles.id", ondelete="RESTRICT"), nullable=False, index=True)
     subject_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("subjects.id", ondelete="RESTRICT"), nullable=False, index=True)
