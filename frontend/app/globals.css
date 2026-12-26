@@ -417,3 +417,21 @@ td > strong small { color: #748098; font-size: 8px; font-weight: 400; }
 .faculty-subject-attendance-breakdown span { display:flex; justify-content:space-between; gap:8px; color:#9aaca5; font-size:9px; }
 .faculty-subject-attendance-breakdown b { color:#d9f4e8; }
 @media(max-width:520px) { .faculty-subject-session-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+
+/* Principal institution-wide academic performance intelligence */
+.principal-academic-intelligence { margin:18px 0; padding:19px; border:1px solid rgba(109,174,255,.2); border-radius:12px; background:linear-gradient(145deg,rgba(24,42,65,.48),rgba(13,19,30,.75)); }
+.principal-academic-intelligence h3 { margin:5px 0; color:#e8f2ff; font:700 17px Manrope; }
+.principal-academic-intelligence>p { margin:5px 0 0; color:#9eafc3; font-size:10px; line-height:1.7; }
+.principal-academic-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(245px,1fr)); gap:11px; margin-top:15px; }
+.principal-academic-card { min-width:0; padding:15px; border:1px solid rgba(109,174,255,.17); border-radius:10px; background:rgba(10,21,35,.62); }
+.principal-academic-title { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-bottom:11px; border-bottom:1px solid rgba(109,174,255,.12); }
+.principal-academic-title strong { color:#e5f0ff; font:700 13px Manrope; }
+.principal-academic-title span { padding:4px 7px; border:1px solid rgba(109,174,255,.24); border-radius:5px; color:#a9ceff; font-size:9px; font-weight:800; }
+.principal-academic-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; padding:14px 0; }
+.principal-academic-stats b { display:block; color:#c7e0ff; font:700 19px Manrope; }
+.principal-academic-stats span { display:block; margin-top:4px; color:#93a6bc; font-size:8px; line-height:1.5; }
+.principal-academic-average { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding-top:11px; border-top:1px solid rgba(109,174,255,.12); }
+.principal-academic-average span { color:#9eafc3; font-size:9px; }
+.principal-academic-average strong { color:#b8d8ff; font:800 15px Manrope; }
+.principal-academic-empty { margin-top:14px; padding:15px; border:1px dashed rgba(109,174,255,.2); border-radius:9px; color:#a7b5c8; font-size:10px; line-height:1.7; }
