@@ -44,6 +44,16 @@ class DashboardFacultySubjectInsight(BaseModel):
     excused: int
 
 
+class DashboardPrincipalAcademicInsight(BaseModel):
+    department_id: str
+    department_name: str
+    department_code: str
+    examinations_total: int
+    examinations_with_published_results: int
+    published_result_records: int
+    average_published_percentage: float | None = None
+
+
 class DashboardTimetableSlot(BaseModel):
     day_of_week: int
     period_number: int
@@ -65,3 +75,4 @@ class StaffDashboardResponse(BaseModel):
     department_insights: list[DashboardDepartmentInsight] = Field(default_factory=list)
     timetable_slots: list[DashboardTimetableSlot] = Field(default_factory=list)
     faculty_subject_insights: list[DashboardFacultySubjectInsight] = Field(default_factory=list)
+    principal_academic_insights: list[DashboardPrincipalAcademicInsight] = Field(default_factory=list)
