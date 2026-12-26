@@ -8,6 +8,7 @@ from app.api.institutions import router as institutions_router
 from app.api.academic_structure import router as academic_structure_router
 from app.api.student_enrollment import router as student_enrollment_router
 from app.api.staff_invitations import router as staff_invitations_router
+from app.api.academic_staff import router as academic_staff_router
 from app.core.config import settings
 
 if settings.app_env == "production" and settings.secret_key == "medhos-development-secret-change-before-production":
@@ -35,6 +36,7 @@ app.include_router(institutions_router, prefix=settings.api_v1_prefix)
 app.include_router(academic_structure_router, prefix=settings.api_v1_prefix)
 app.include_router(student_enrollment_router, prefix=settings.api_v1_prefix)
 app.include_router(staff_invitations_router, prefix=settings.api_v1_prefix)
+app.include_router(academic_staff_router, prefix=settings.api_v1_prefix)
 
 
 @app.get("/", tags=["system"])
