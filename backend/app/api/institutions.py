@@ -1,16 +1,26 @@
-"""Institution registration and public directory endpoints."""
+"""Institution registration, discovery and platform review endpoints."""
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import get_current_user
+from app.api.dependencies import get_current_user, require_platform_admin
 from app.db.session import get_db_session
 from app.models.user import User
 from app.schemas.institution import (
-    InstitutionDirectoryItem, InstitutionDirectoryResponse,
-    InstitutionRegistrationRequest, InstitutionRegistrationResponse,
+    InstitutionDirectoryItem,
+    InstitutionDirectoryResponse,
+    InstitutionRegistrationRequest,
+    InstitutionRegistrationResponse,
+    InstitutionReviewRequest,
+    InstitutionReviewResponse,
 )
-from app.services.institutions import discover_active_institutions, register_institution
+from app.services.institutions import (
+    discover_active_institutions,
+    register_institution,
+    review_institution,
+)
 
 router = APIRouter(prefix="/institutions", tags=["institutions"])
 
@@ -38,8 +48,11 @@ async def list_institutions(
     )
 
 
-@router.post("/register", response_model=InstitutionRegistrationResponse,
-             status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register",
+    response_model=InstitutionRegistrationResponse,
+    status_code=status.HTTP_201_CREATED,
+)
 async def register(
     payload: InstitutionRegistrationRequest,
     current_user: User = Depends(get_current_user),
@@ -56,10 +69,48 @@ async def register(
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except IntegrityError as exc:
         await session.rollback()
-        raise HTTPException(status_code=409, detail="This institution URL is already registered") from exc
+        raise HTTPException(
+            status_code=409, detail="This institution URL is already registered"
+        ) from exc
 
     return InstitutionRegistrationResponse(
         id=str(institution.id), name=institution.name, slug=institution.slug,
         status=institution.status, membership_status=membership.status,
         message="Registration submitted. MEDHOS platform review is required before activation.",
+    )
+
+
+@router.post(
+    "/{institution_id}/review",
+    response_model=InstitutionReviewResponse,
+)
+async def review(
+    institution_id: UUID,
+    payload: InstitutionReviewRequest,
+    reviewer: User = Depends(require_platform_admin),
+    session: AsyncSession = Depends(get_db_session),
+) -> InstitutionReviewResponse:
+    try:
+        institution, membership = await review_institution(
+            session,
+            institution_id=institution_id,
+            reviewer=reviewer,
+            decision=payload.decision,
+            reason=payload.reason,
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    return InstitutionReviewResponse(
+        id=str(institution.id),
+        name=institution.name,
+        status=institution.status,
+        owner_membership_status=membership.status,
+        message=(
+            "Institution approved. Its initial administrator membership is now active."
+            if payload.decision == "approve"
+            else "Institution registration rejected. Its pending administrator membership was rejected."
+        ),
     )
