@@ -85,9 +85,9 @@ async def get_staff_dashboard(
                 "starts_at": row.starts_at,
                 "ends_at": row.ends_at,
                 "room_name": row.room_name,
-                "subject_code": row.code,
-                "subject_name": row.name,
-                "section_name": row.name_1,
+                "subject_code": row.subject_code,
+                "subject_name": row.subject_name,
+                "section_name": row.section_name,
             }
             for row in slot_rows
         ]
