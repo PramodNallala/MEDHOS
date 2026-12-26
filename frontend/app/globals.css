@@ -277,3 +277,24 @@ td > strong small { color: #748098; font-size: 8px; font-weight: 400; }
 .staff-timetable-list span,.staff-timetable-list small { margin-top:5px;color:#929bb0;font-size:9px;line-height:1.5; }
 .staff-timetable-list small { text-align:right;white-space:nowrap; }
 @media(max-width:760px) { .staff-timetable-list article { align-items:flex-start;flex-direction:column; }.staff-timetable-list small { text-align:left; } }
+
+
+.staff-attendance-form { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0; }
+.staff-attendance-form label { display:grid;gap:6px;color:#c7cadd;font-size:10px; }
+.staff-attendance-form input,.staff-attendance-form select,.staff-attendance-student select { width:100%;min-height:38px;padding:9px 10px;border:1px solid rgba(157,170,204,.22);border-radius:7px;background:#101626;color:#e7e9f2;font-size:11px; }
+.staff-attendance-form button { grid-column:1/-1; }
+.staff-attendance-roster { display:grid;gap:9px;margin-top:15px; }
+.staff-attendance-session { display:flex;justify-content:space-between;gap:12px;padding:12px;border:1px solid rgba(143,134,255,.2);border-radius:8px;background:rgba(143,134,255,.07); }
+.staff-attendance-session strong,.staff-attendance-session span { color:#e5e4ff;font-size:10px; }
+.staff-attendance-student { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid rgba(157,170,204,.13);border-radius:7px;background:rgba(7,11,20,.22); }
+.staff-attendance-student strong,.staff-attendance-student small { display:block; }
+.staff-attendance-student strong { color:#e0e3ef;font-size:10px; }
+.staff-attendance-student small { margin-top:4px;color:#8f9ab1;font-size:9px; }
+.staff-attendance-student select { width:135px; }
+.staff-attendance-roster button { width:100%; }
+.staff-attendance-history { margin-top:22px;padding-top:15px;border-top:1px solid rgba(157,170,204,.13); }
+.staff-attendance-history h4 { margin:0 0 10px;color:#e1e3ee;font-size:11px; }
+.staff-attendance-history article { display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid rgba(157,170,204,.1);color:#aab2c5;font-size:10px; }
+.staff-attendance-history article strong { color:#a69eff;font-size:9px; }
+.staff-attendance-history p { color:#929bb0;font-size:10px; }
+@media(max-width:760px) { .staff-attendance-form { grid-template-columns:1fr; }.staff-attendance-student { align-items:flex-start;flex-direction:column; }.staff-attendance-student select { width:100%; } }
