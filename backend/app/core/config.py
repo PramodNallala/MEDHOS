@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -7,7 +8,9 @@ class Settings(BaseSettings):
     app_name: str = "MEDHOS"
     app_env: str = "development"
     api_v1_prefix: str = "/api/v1"
-    secret_key: str = "replace-this-before-deployment"
+    secret_key: str = Field(
+        default="medhos-development-secret-change-before-production", min_length=32
+    )
     database_url: str = (
         "postgresql+asyncpg://medhos:medhos_dev_password@localhost:5432/medhos"
     )
