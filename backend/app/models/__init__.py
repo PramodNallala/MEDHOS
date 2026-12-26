@@ -23,7 +23,7 @@ from app.models.skillmatrix import (
     AptitudeAttempt, AptitudeQuestion, AptitudeTest, AssignmentSubmission,
     CodingExercise, CodingSubmission, CourseModule, CourseTargeting,
     DailyAssignment, LearningQuiz, Lesson, LessonProgress, QuizAttempt,
-    QuizOption, QuizQuestion, SkillCatalog, UserSkillProgress,
+    QuizOption, QuizQuestion, QuizResponse, SkillCatalog, UserSkillProgress,
     WeeklyLeaderboardEntry, WeeklyLeaderboardSnapshot,
 )
 from app.models.user import User
@@ -54,6 +54,7 @@ __all__ = [
     "QuizAttempt",
     "QuizOption",
     "QuizQuestion",
+    "QuizResponse",
     "SkillCatalog",
     "UserSkillProgress",
     "WeeklyLeaderboardEntry",
