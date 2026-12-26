@@ -27,7 +27,17 @@ export default function StaffPortalsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [activePortal, setActivePortal] = useState(false);
-  const [dashboard, setDashboard] = useState<Dashboard | null>(null);\n  const [teachingAssignments,setTeachingAssignments]=useState<TeachingAssignment[]>([]);\n  const [attendanceSessions,setAttendanceSessions]=useState<AttendanceSession[]>([]);\n  const [attendanceAssignmentId,setAttendanceAssignmentId]=useState("");\n  const [attendanceDate,setAttendanceDate]=useState(new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10));\n  const [attendancePeriod,setAttendancePeriod]=useState("1");\n  const [attendanceTopic,setAttendanceTopic]=useState("");\n  const [activeAttendanceSession,setActiveAttendanceSession]=useState<AttendanceSession|null>(null);\n  const [attendanceRoster,setAttendanceRoster]=useState<RosterStudent[]>([]);\n  const [attendanceStatuses,setAttendanceStatuses]=useState<Record<string,string>>({});\n  const [attendanceNotice,setAttendanceNotice]=useState("");
+  const [dashboard, setDashboard] = useState<Dashboard | null>(null);
+  const [teachingAssignments,setTeachingAssignments]=useState<TeachingAssignment[]>([]);
+  const [attendanceSessions,setAttendanceSessions]=useState<AttendanceSession[]>([]);
+  const [attendanceAssignmentId,setAttendanceAssignmentId]=useState("");
+  const [attendanceDate,setAttendanceDate]=useState(new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10));
+  const [attendancePeriod,setAttendancePeriod]=useState("1");
+  const [attendanceTopic,setAttendanceTopic]=useState("");
+  const [activeAttendanceSession,setActiveAttendanceSession]=useState<AttendanceSession|null>(null);
+  const [attendanceRoster,setAttendanceRoster]=useState<RosterStudent[]>([]);
+  const [attendanceStatuses,setAttendanceStatuses]=useState<Record<string,string>>({});
+  const [attendanceNotice,setAttendanceNotice]=useState("");
 
   const available = access.filter(item => item.role === role);
   const selected = access.find(item => item.institution_id === institutionId && item.role === role);
