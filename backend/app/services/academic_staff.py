@@ -280,3 +280,29 @@ async def end_section_mentor_assignment(
     await session.commit()
     await session.refresh(assignment)
     return assignment
+
+
+async def list_eligible_faculty_users(
+    session: AsyncSession, institution_id: UUID, search: str | None = None,
+):
+    statement = (
+        select(User.id, User.email, User.full_name, InstitutionMembership.role)
+        .join(InstitutionMembership, InstitutionMembership.user_id == User.id)
+        .where(
+            InstitutionMembership.institution_id == institution_id,
+            InstitutionMembership.status == "active",
+            InstitutionMembership.role.in_(("faculty", "hod")),
+            User.status == "active",
+        )
+        .order_by(User.full_name.asc())
+    )
+    if search and search.strip():
+        term = f"%{search.strip().lower()}%"
+        statement = statement.where(
+            User.email.ilike(term) | User.full_name.ilike(term)
+        )
+    rows = (await session.execute(statement)).all()
+    return [
+        {"user_id": user_id, "email": email, "full_name": full_name, "role": role}
+        for user_id, email, full_name, role in rows
+    ]
