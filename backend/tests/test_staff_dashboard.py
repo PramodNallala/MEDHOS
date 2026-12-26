@@ -43,3 +43,28 @@ def test_staff_dashboard_rejects_non_numeric_metric_values():
             metrics=[{"key": "subjects", "label": "Teaching assignments", "value": "many", "description": "bad"}],
             departments=[],
         )
+
+
+def test_staff_dashboard_includes_faculty_timetable_slots():
+    from datetime import time
+
+    dashboard = StaffDashboardResponse(
+        institution_id="11111111-1111-4111-8111-111111111111",
+        institution_name="MEDHOS Demo University",
+        role="faculty",
+        scope_label="My teaching responsibilities",
+        metrics=[],
+        departments=[],
+        timetable_slots=[{
+            "day_of_week": 1,
+            "period_number": 2,
+            "starts_at": time(10, 0),
+            "ends_at": time(10, 50),
+            "room_name": "C-201",
+            "subject_code": "CS401",
+            "subject_name": "Compiler Design",
+            "section_name": "CSE-C",
+        }],
+    )
+    assert dashboard.timetable_slots[0].subject_code == "CS401"
+    assert dashboard.timetable_slots[0].starts_at == time(10, 0)
