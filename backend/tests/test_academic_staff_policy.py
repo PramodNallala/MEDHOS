@@ -44,3 +44,28 @@ def test_section_mentor_roles_are_restricted():
     assert SectionMentorCreate(**base, assignment_role="CLASS_IN_CHARGE").assignment_role == "class_in_charge"
     with pytest.raises(ValidationError):
         SectionMentorCreate(**base, assignment_role="chairman")
+
+
+def test_subject_catalog_restricts_subject_types_and_preserves_decimal_credits():
+    import pytest
+    from decimal import Decimal
+    from pydantic import ValidationError
+    from app.schemas.academic_structure import SubjectCreate
+
+    payload = SubjectCreate(
+        program_id="11111111-1111-4111-8111-111111111111",
+        code="CS401",
+        name="Compiler Design",
+        credits="3.5",
+        subject_type="THEORY",
+    )
+    assert payload.credits == Decimal("3.5")
+    assert payload.subject_type == "theory"
+    with pytest.raises(ValidationError):
+        SubjectCreate(
+            program_id="11111111-1111-4111-8111-111111111111",
+            code="CS402",
+            name="Invalid Subject",
+            credits="3.0",
+            subject_type="chairman",
+        )
