@@ -12,7 +12,7 @@ const portals = [
 ] as const;
 type Role = typeof portals[number]["role"];
 type Access = { institution_id: string; institution_name: string; institution_slug: string; role: string };
-type Dashboard = { institution_id: string; institution_name: string; role: string; scope_label: string; metrics: { key: string; label: string; value: number; description: string }[]; departments: { id: string; name: string; code: string }[]; timetable_slots: { day_of_week: number; period_number: number; starts_at: string; ends_at: string; room_name: string | null; subject_code: string; subject_name: string; section_name: string }[] };
+type Dashboard = { institution_id: string; institution_name: string; role: string; scope_label: string; metrics: { key: string; label: string; value: number; description: string }[]; departments: { id: string; name: string; code: string }[]; department_insights: { department_id: string; department_name: string; department_code: string; programs: number; sections: number; faculty: number; active_students: number; seat_capacity: number; occupied_seats: number; capacity_utilization_percent: number | null }[]; timetable_slots: { day_of_week: number; period_number: number; starts_at: string; ends_at: string; room_name: string | null; subject_code: string; subject_name: string; section_name: string }[] };
 type TeachingAssignment = { id: string; academic_year_id: string; academic_year_name: string; subject_id: string; subject_code: string; subject_name: string; section_id: string; section_name: string; assignment_role: string };
 type AttendanceSession = { id: string; session_date: string; period_number: number; subject_id: string; section_id: string; status: string; topic: string | null };
 type RosterStudent = { student_enrollment_id: string; student_number: string; full_name: string };
@@ -347,7 +347,24 @@ export default function StaffPortalsPage({ initialRole = "faculty", showRoleChoo
             </div> : <p>No pending correction requests in your department scope.</p>}
           </section>}
           {dashboard.timetable_slots.length>0 && <section className="staff-department-list" id="structure"><div className="setup-eyebrow">FACULTY WEEKLY SCHEDULE</div><h3>My scheduled classes</h3><div className="staff-timetable-list">{dashboard.timetable_slots.map((slot,index)=><article key={`${slot.day_of_week}-${slot.period_number}-${index}`}><div><strong>{["","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][slot.day_of_week]} · Period {slot.period_number}</strong><span>{slot.subject_code} · {slot.subject_name} · {slot.section_name}</span></div><small>{slot.starts_at.slice(0,5)}–{slot.ends_at.slice(0,5)} · {slot.room_name||"Room TBA"}</small></article>)}</div></section>}
-          {dashboard.departments.length>0 && <section className="staff-department-list" id="structure"><div className="setup-eyebrow">{role==="hod"?"YOUR LEADERSHIP SCOPE":"ACADEMIC STRUCTURE"}</div><h3>Departments</h3><div className="staff-department-grid">{dashboard.departments.map(department=><article key={department.id}><strong>{department.name}</strong><span>{department.code}</span></article>)}</div></section>}
+          {role === "hod" && dashboard.department_insights.length > 0 && <section className="staff-department-list hod-department-intelligence" id="structure">
+            <div className="setup-eyebrow">LIVE DEPARTMENT INTELLIGENCE</div>
+            <h3>Department capacity & academic footprint</h3>
+            <p>Counts are scoped to your active HOD assignments. Capacity utilization is shown only where section capacity has been configured.</p>
+            <div className="hod-department-grid">{dashboard.department_insights.map(item => <article key={item.department_id}>
+              <div className="hod-department-title"><strong>{item.department_name}</strong><span>{item.department_code}</span></div>
+              <div className="hod-department-stats">
+                <div><strong>{item.programs.toLocaleString("en-IN")}</strong><span>PROGRAMS</span></div>
+                <div><strong>{item.sections.toLocaleString("en-IN")}</strong><span>SECTIONS</span></div>
+                <div><strong>{item.faculty.toLocaleString("en-IN")}</strong><span>FACULTY</span></div>
+                <div><strong>{item.active_students.toLocaleString("en-IN")}</strong><span>ACTIVE STUDENTS</span></div>
+              </div>
+              <div className="hod-capacity-track"><div><span>SECTION CAPACITY</span><strong>{item.occupied_seats.toLocaleString("en-IN")} / {item.seat_capacity.toLocaleString("en-IN")} seats</strong></div>
+                {item.capacity_utilization_percent !== null ? <><div className="hod-capacity-bar"><span style={{width:`${Math.min(item.capacity_utilization_percent,100)}%`}} /></div><small>{item.capacity_utilization_percent}% utilized{item.capacity_utilization_percent>100?" · Above configured capacity":""}</small></> : <small>Capacity not configured — utilization unavailable.</small>}
+              </div>
+            </article>)}</div>
+          </section>}
+          {dashboard.departments.length>0 && <section className="staff-department-list" id="structure"><div className="setup-eyebrow">{role==="hod"?"YOUR LEADERSHIP SCOPE":"ACADEMIC STRUCTURE"}</div><h3>{role==="hod"?"Assigned departments":"Departments"}</h3><div className="staff-department-grid">{dashboard.departments.map(department=><article key={department.id}><strong>{department.name}</strong><span>{department.code}</span></article>)}</div></section>}
           <div className="setup-alert">Live summary only: detailed attendance workflows, assessment analytics, approvals, finance intelligence and JARVIS actions are separate upcoming modules.</div>
         </>}
       </div>}
