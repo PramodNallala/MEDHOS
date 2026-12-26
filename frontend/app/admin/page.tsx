@@ -4,18 +4,18 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 
 const API = process.env.NEXT_PUBLIC_MEDHOS_API_URL || "http://localhost:8000";
-type Institution = { id: string; name: string; slug: string; city: string | null; state: string | null; country: string | null; logo_url: string | null };
+type Institution = { id: string; name: string; slug: string; city: string | null; state: string | null; country: string | null; logo_url: string | null };\ntype PlatformOverview = { institutions_total: number; institutions_active: number; institutions_pending: number; institutions_rejected: number; users_total: number; users_active: number; active_memberships: number };
 
 export default function AdminDashboardPage() {
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
   const [token,setToken]=useState("");
-  const [queue,setQueue]=useState<Institution[]>([]);
+  const [queue,setQueue]=useState<Institution[]>([]);\n  const [overview,setOverview]=useState<PlatformOverview|null>(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
 
-  async function loadQueue(accessToken:string) {
+  async function loadOverview(accessToken:string) {\n    const response=await fetch(`${API}/api/v1/institutions/platform-overview`,{headers:{Authorization:`Bearer ${accessToken}`},cache:"no-store"});\n    const result=await response.json();\n    if(!response.ok) throw new Error(result.detail||"Unable to load platform overview.");\n    setOverview(result);\n  }\n\n  async function loadQueue(accessToken:string) {
     const response=await fetch(`${API}/api/v1/institutions/pending-review`,{headers:{Authorization:`Bearer ${accessToken}`},cache:"no-store"});
     const result=await response.json();
     if(!response.ok) throw new Error(result.detail||"Platform administrator access was denied.");
@@ -46,7 +46,7 @@ export default function AdminDashboardPage() {
     finally {setBusy(false);}
   }
 
-  function signOut(){setToken("");setPassword("");setQueue([]);setNotice("");setError("");}
+  function signOut(){setToken("");setPassword("");setQueue([]);setOverview(null);setNotice("");setError("");}
 
   return <main className="setup-shell">
     <header className="setup-header"><a className="setup-brand" href="/"><span className="setup-mark">M</span><span><strong>MEDHOS</strong><small>PLATFORM CONTROL</small></span></a><div className="setup-slogan">People | Process | AI | Campuses — A Brighter Tomorrow</div></header>
@@ -63,7 +63,7 @@ export default function AdminDashboardPage() {
         <div className="staff-workspace-top"><div><div className="setup-eyebrow">GLOBAL PLATFORM SCOPE</div><h2>Admin Control Center</h2><p>Platform-level operations and institution governance.</p></div><button className="setup-secondary" onClick={signOut}>Sign out</button></div>
         {error&&<div className="setup-alert error" role="alert">{error}</div>}
         {notice&&<div className="setup-alert" role="status">{notice}</div>}
-        <div className="staff-module-grid"><article className="staff-module staff-metric"><span>01</span><strong>{queue.length}</strong><b>Pending institutions</b><small>Awaiting platform review</small></article><article className="staff-module staff-metric"><span>02</span><strong>Protected</strong><b>Admin authorization</b><small>Enforced by server-side email allowlist</small></article></div>
+        <div className="staff-module-grid"><article className="staff-module staff-metric"><span>01</span><strong>{overview?.institutions_total ?? "—"}</strong><b>Registered institutions</b><small>{overview?.institutions_active ?? "—"} active · {overview?.institutions_pending ?? "—"} awaiting review</small></article><article className="staff-module staff-metric"><span>02</span><strong>{overview?.users_total ?? "—"}</strong><b>Global user accounts</b><small>{overview?.users_active ?? "—"} active accounts</small></article><article className="staff-module staff-metric"><span>03</span><strong>{overview?.active_memberships ?? "—"}</strong><b>Active memberships</b><small>Institution access relationships</small></article><article className="staff-module staff-metric"><span>04</span><strong>{overview?.institutions_rejected ?? "—"}</strong><b>Rejected institutions</b><small>Registration decisions recorded</small></article></div>
         <section className="staff-department-list"><div className="setup-eyebrow">INSTITUTION GOVERNANCE</div><h3>Institution review queue</h3><p>Review submitted institutions before activation. Approval activates the institution and its initial administrator membership.</p>
           {queue.length?queue.map(item=><article className="staff-correction-item" key={item.id}><div><strong>{item.name}</strong><span>{item.slug} · {[item.city,item.state,item.country].filter(Boolean).join(", ")||"Location not provided"}</span></div><div className="staff-correction-actions"><button className="setup-primary" disabled={busy} onClick={()=>review(item.id,"approve")}>Approve</button><button className="setup-secondary" disabled={busy} onClick={()=>review(item.id,"reject")}>Reject</button></div></article>):<p>No institutions are waiting for review.</p>}
         </section>
