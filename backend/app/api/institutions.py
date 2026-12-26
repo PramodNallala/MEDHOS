@@ -18,6 +18,7 @@ from app.schemas.institution import (
 )
 from app.services.institutions import (
     discover_active_institutions,
+    list_pending_institutions,
     register_institution,
     review_institution,
 )
@@ -78,6 +79,23 @@ async def register(
         status=institution.status, membership_status=membership.status,
         message="Registration submitted. MEDHOS platform review is required before activation.",
     )
+
+
+@router.get("/pending-review", response_model=list[InstitutionDirectoryItem])
+async def pending_review_queue(
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    _reviewer: User = Depends(require_platform_admin),
+    session: AsyncSession = Depends(get_db_session),
+) -> list[InstitutionDirectoryItem]:
+    institutions = await list_pending_institutions(session, limit=limit, offset=offset)
+    return [
+        InstitutionDirectoryItem(
+            id=str(item.id), name=item.name, slug=item.slug, city=item.city,
+            state=item.state, country=item.country, logo_url=item.logo_url,
+        )
+        for item in institutions
+    ]
 
 
 @router.post(
