@@ -13,6 +13,9 @@ const portals = [
 type Role = typeof portals[number]["role"];
 type Access = { institution_id: string; institution_name: string; institution_slug: string; role: string };
 type Dashboard = { institution_id: string; institution_name: string; role: string; scope_label: string; metrics: { key: string; label: string; value: number; description: string }[]; departments: { id: string; name: string; code: string }[]; timetable_slots: { day_of_week: number; period_number: number; starts_at: string; ends_at: string; room_name: string | null; subject_code: string; subject_name: string; section_name: string }[] };
+type TeachingAssignment = { id: string; academic_year_id: string; academic_year_name: string; subject_id: string; subject_code: string; subject_name: string; section_id: string; section_name: string; assignment_role: string };
+type AttendanceSession = { id: string; session_date: string; period_number: number; subject_id: string; section_id: string; status: string; topic: string | null };
+type RosterStudent = { student_enrollment_id: string; student_number: string; full_name: string };
 
 export default function StaffPortalsPage() {
   const [role, setRole] = useState<Role>("faculty");
@@ -24,7 +27,7 @@ export default function StaffPortalsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [activePortal, setActivePortal] = useState(false);
-  const [dashboard, setDashboard] = useState<Dashboard | null>(null);
+  const [dashboard, setDashboard] = useState<Dashboard | null>(null);\n  const [teachingAssignments,setTeachingAssignments]=useState<TeachingAssignment[]>([]);\n  const [attendanceSessions,setAttendanceSessions]=useState<AttendanceSession[]>([]);\n  const [attendanceAssignmentId,setAttendanceAssignmentId]=useState("");\n  const [attendanceDate,setAttendanceDate]=useState(new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10));\n  const [attendancePeriod,setAttendancePeriod]=useState("1");\n  const [attendanceTopic,setAttendanceTopic]=useState("");\n  const [activeAttendanceSession,setActiveAttendanceSession]=useState<AttendanceSession|null>(null);\n  const [attendanceRoster,setAttendanceRoster]=useState<RosterStudent[]>([]);\n  const [attendanceStatuses,setAttendanceStatuses]=useState<Record<string,string>>({});\n  const [attendanceNotice,setAttendanceNotice]=useState("");
 
   const available = access.filter(item => item.role === role);
   const selected = access.find(item => item.institution_id === institutionId && item.role === role);
@@ -56,7 +59,7 @@ export default function StaffPortalsPage() {
   }
 
   function signOut() {
-    setToken(""); setPassword(""); setAccess([]); setInstitutionId(""); setActivePortal(false); setDashboard(null); setError("");
+    setToken(""); setPassword(""); setAccess([]); setInstitutionId(""); setActivePortal(false); setDashboard(null); setTeachingAssignments([]); setAttendanceSessions([]); setActiveAttendanceSession(null); setAttendanceRoster([]); setAttendanceStatuses({}); setError("");
   }
 
   async function openWorkspace() {
@@ -68,10 +71,62 @@ export default function StaffPortalsPage() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.detail || "Unable to load your live role dashboard.");
-      setDashboard(result); setActivePortal(true);
+      setDashboard(result);
+      if (role === "faculty" || role === "hod") {
+        const attendanceBase = `${API}/api/v1/institutions/${selected.institution_id}/attendance`;
+        const headers = { Authorization: `Bearer ${token}` };
+        const [assignmentsResponse,sessionsResponse] = await Promise.all([
+          fetch(`${attendanceBase}/teaching-assignments`,{headers,cache:"no-store"}),
+          fetch(`${attendanceBase}/sessions`,{headers,cache:"no-store"}),
+        ]);
+        const [assignments,sessions] = await Promise.all([assignmentsResponse.json(),sessionsResponse.json()]);
+        if (!assignmentsResponse.ok) throw new Error(assignments.detail || "Unable to load your teaching assignments.");
+        if (!sessionsResponse.ok) throw new Error(sessions.detail || "Unable to load your attendance sessions.");
+        setTeachingAssignments(assignments); setAttendanceSessions(sessions);
+        if (assignments.length) setAttendanceAssignmentId(assignments[0].id);
+      }
+      setActivePortal(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load dashboard.");
     } finally { setBusy(false); }
+  }
+
+  async function startAttendance(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!selected) return;
+    const assignment = teachingAssignments.find(item=>item.id===attendanceAssignmentId);
+    if (!assignment) { setError("Choose one of your assigned classes."); return; }
+    setBusy(true); setError(""); setAttendanceNotice("");
+    try {
+      const base = `${API}/api/v1/institutions/${selected.institution_id}/attendance`;
+      const response = await fetch(`${base}/sessions`,{method:"POST",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify({academic_year_id:assignment.academic_year_id,subject_id:assignment.subject_id,section_id:assignment.section_id,session_date:attendanceDate,period_number:Number(attendancePeriod),topic:attendanceTopic||null})});
+      const session = await response.json(); if(!response.ok) throw new Error(session.detail||"Could not create attendance session.");
+      const params = new URLSearchParams({subject_id:assignment.subject_id,academic_year_id:assignment.academic_year_id});
+      const rosterResponse = await fetch(`${base}/sections/${assignment.section_id}/roster?${params.toString()}`,{headers:{Authorization:`Bearer ${token}`},cache:"no-store"});
+      const roster = await rosterResponse.json(); if(!rosterResponse.ok) throw new Error(roster.detail||"Could not load the assigned student roster.");
+      if(!roster.length) throw new Error("This section has no active student enrollments.");
+      setActiveAttendanceSession(session); setAttendanceRoster(roster); setAttendanceStatuses({});
+      const sessionsResponse=await fetch(`${base}/sessions`,{headers:{Authorization:`Bearer ${token}`},cache:"no-store"});
+      if(sessionsResponse.ok) setAttendanceSessions(await sessionsResponse.json());
+      setAttendanceNotice(`Roster loaded: ${roster.length} students. Select each student's attendance status before locking.`);
+    } catch(err) { setError(err instanceof Error?err.message:"Could not start attendance."); }
+    finally { setBusy(false); }
+  }
+
+  async function submitAttendance() {
+    if(!selected || !activeAttendanceSession) return;
+    if(attendanceRoster.some(student=>!attendanceStatuses[student.student_enrollment_id])) {
+      setError("Select an attendance status for every student before submitting."); return;
+    }
+    setBusy(true);setError("");setAttendanceNotice("");
+    try {
+      const response=await fetch(`${API}/api/v1/institutions/${selected.institution_id}/attendance/sessions/${activeAttendanceSession.id}/submit`,{method:"POST",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify({records:attendanceRoster.map(student=>({student_enrollment_id:student.student_enrollment_id,status:attendanceStatuses[student.student_enrollment_id]}))})});
+      const result=await response.json();if(!response.ok)throw new Error(result.detail||"Attendance submission failed.");
+      const sessionsResponse=await fetch(`${API}/api/v1/institutions/${selected.institution_id}/attendance/sessions`,{headers:{Authorization:`Bearer ${token}`},cache:"no-store"});
+      if(sessionsResponse.ok)setAttendanceSessions(await sessionsResponse.json());
+      setAttendanceNotice(`Attendance locked successfully for ${result.record_count} students. This session is now read-only.`);
+      setActiveAttendanceSession(null);setAttendanceRoster([]);setAttendanceStatuses({});
+    } catch(err){setError(err instanceof Error?err.message:"Attendance submission failed.");}
+    finally{setBusy(false);}
   }
 
   return <main className="setup-shell">
@@ -119,6 +174,21 @@ export default function StaffPortalsPage() {
           <div className="staff-module-grid">
             {dashboard.metrics.map((metric,index)=><article className="staff-module staff-metric" key={metric.key}><span>0{index+1}</span><strong>{metric.value.toLocaleString("en-IN")}</strong><b>{metric.label}</b><small>{metric.description}</small></article>)}
           </div>
+          {(role==="faculty" || role==="hod") && <section className="staff-department-list"><div className="setup-eyebrow">FACULTY OPERATIONS</div><h3>Mark class attendance</h3><p>Only classes assigned to your verified faculty profile are available. Every active student must receive one status before the session is locked.</p>
+            {!activeAttendanceSession ? <form className="staff-attendance-form" onSubmit={startAttendance}>
+              <label>Assigned subject & section<select required value={attendanceAssignmentId} onChange={e=>setAttendanceAssignmentId(e.target.value)}><option value="">Select assigned class</option>{teachingAssignments.map(item=><option key={item.id} value={item.id}>{item.subject_code} · {item.subject_name} — {item.section_name} ({item.academic_year_name})</option>)}</select></label>
+              <label>Class date<input type="date" required value={attendanceDate} onChange={e=>setAttendanceDate(e.target.value)}/></label>
+              <label>Period number<input type="number" min="1" max="20" required value={attendancePeriod} onChange={e=>setAttendancePeriod(e.target.value)}/></label>
+              <label>Topic covered (optional)<input value={attendanceTopic} onChange={e=>setAttendanceTopic(e.target.value)} maxLength={240} placeholder="e.g. Context-free grammars"/></label>
+              <button className="setup-primary" disabled={busy||!teachingAssignments.length}>{busy?"Loading roster…":"Create session & load student roster ↗"}</button>
+            </form> : <div className="staff-attendance-roster"><div className="staff-attendance-session"><strong>{activeAttendanceSession.session_date} · Period {activeAttendanceSession.period_number}</strong><span>{attendanceRoster.length} active students · Draft session</span></div>
+              {attendanceRoster.map(student=><label className="staff-attendance-student" key={student.student_enrollment_id}><span><strong>{student.full_name}</strong><small>{student.student_number}</small></span><select required value={attendanceStatuses[student.student_enrollment_id]||""} onChange={e=>setAttendanceStatuses(current=>({...current,[student.student_enrollment_id]:e.target.value}))}><option value="">Choose status</option><option value="present">Present</option><option value="absent">Absent</option><option value="late">Late</option><option value="excused">Excused</option></select></label>)}
+              <button className="setup-primary" disabled={busy||attendanceRoster.some(student=>!attendanceStatuses[student.student_enrollment_id])} onClick={submitAttendance}>{busy?"Saving attendance…":"Submit & lock attendance ↗"}</button>
+              <button className="setup-secondary" disabled={busy} onClick={()=>{setActiveAttendanceSession(null);setAttendanceRoster([]);setAttendanceStatuses({});}}>Discard draft</button>
+            </div>}
+            {attendanceNotice && <div className="setup-alert" role="status">{attendanceNotice}</div>}
+            <div className="staff-attendance-history"><h4>My attendance sessions</h4>{attendanceSessions.length?attendanceSessions.slice(0,8).map(item=><article key={item.id}><span>{item.session_date} · Period {item.period_number}</span><strong>{item.status.toUpperCase()}</strong></article>):<p>No attendance sessions recorded yet.</p>}</div>
+          </section>}
           {dashboard.timetable_slots.length>0 && <section className="staff-department-list"><div className="setup-eyebrow">FACULTY WEEKLY SCHEDULE</div><h3>My scheduled classes</h3><div className="staff-timetable-list">{dashboard.timetable_slots.map((slot,index)=><article key={`${slot.day_of_week}-${slot.period_number}-${index}`}><div><strong>{["","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][slot.day_of_week]} · Period {slot.period_number}</strong><span>{slot.subject_code} · {slot.subject_name} · {slot.section_name}</span></div><small>{slot.starts_at.slice(0,5)}–{slot.ends_at.slice(0,5)} · {slot.room_name||"Room TBA"}</small></article>)}</div></section>}
           {dashboard.departments.length>0 && <section className="staff-department-list"><div className="setup-eyebrow">{role==="hod"?"YOUR LEADERSHIP SCOPE":"ACADEMIC STRUCTURE"}</div><h3>Departments</h3><div className="staff-department-grid">{dashboard.departments.map(department=><article key={department.id}><strong>{department.name}</strong><span>{department.code}</span></article>)}</div></section>}
           <div className="setup-alert">Live summary only: detailed attendance workflows, assessment analytics, approvals, finance intelligence and JARVIS actions are separate upcoming modules.</div>
