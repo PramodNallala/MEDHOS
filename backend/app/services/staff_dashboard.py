@@ -35,8 +35,10 @@ def _chairman_portfolio_metrics(metrics: list[dict]) -> list[dict]:
         "programs": ("Academic offerings", "Programs configured across institution departments."),
         "sections": ("Academic delivery units", "Configured sections across academic programs."),
         "attendance": ("Attendance activity", "Attendance sessions recorded across the institution."),
+        "examinations": ("Assessment coverage", "Examinations configured across the institution."),
+        "published_results": ("Published outcomes", "Student result records explicitly published by authorized evaluators."),
     }
-    order = ("departments", "students", "faculty", "programs", "sections", "attendance")
+    order = ("departments", "students", "faculty", "programs", "sections", "attendance", "examinations", "published_results")
     return [
         _metric(key, descriptions[key][0], values[key], descriptions[key][1])
         for key in order if key in values
@@ -306,7 +308,7 @@ async def get_staff_dashboard(
             _metric("timetable", "Scheduled periods", timetable, "Active timetable periods."),
             _metric("attendance", "Attendance sessions", attendance, "Attendance sessions recorded."),
         ]
-        if role == "principal":
+        if role in {"principal", "chairman"}:
             academic_rows = (await session.execute(
                 select(
                     Department.id.label("department_id"),
