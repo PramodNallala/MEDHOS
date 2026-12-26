@@ -7,7 +7,7 @@ from app.models.academics import (
 )
 from app.models.academic_operations import (
     AttendanceCorrection, AttendanceRecord, AttendanceSession, Examination,
-    ExaminationResult, FacultyAssignment, FacultyProfile, SectionMentorAssignment, Subject,
+    ExaminationResult, FacultyAssignment, FacultyProfile, SectionMentorAssignment, Subject, TimetableSlot,
 )
 from app.models.audit_log import AuditLog
 from app.models.finance import (
@@ -38,7 +38,7 @@ __all__ = [
     "LearningCourse", "Program", "Project", "ProjectParticipant", "Section",
     "PaymentReconciliationBatch", "PaymentReconciliationItem", "SectionMentorAssignment",
     "Semester", "StudentConcession", "StudentEnrollment", "StudentProfile",
-    "Subject", "User", "StaffInvitation", "DepartmentHeadAssignment",
+    "Subject", "TimetableSlot", "User", "StaffInvitation", "DepartmentHeadAssignment",
     "AchievementAward", "AchievementDefinition", "NotificationContact",
     "NotificationDelivery", "NotificationEvent", "NotificationPreference",
     "AptitudeAttempt", "AptitudeQuestion", "AptitudeTest", "AssignmentSubmission",
