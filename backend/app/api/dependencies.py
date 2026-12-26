@@ -38,7 +38,11 @@ async def get_current_user(
 
 
 def require_institution_role(*allowed_roles: str) -> Callable:
-    """Require an active membership in the institution named in the URL."""
+    """Require an active membership and one of the normalized institution roles."""
+    normalized_roles = {role.strip().lower() for role in allowed_roles if role.strip()}
+    if not normalized_roles:
+        raise ValueError("At least one institution role must be provided")
+
     async def dependency(
         institution_id: UUID,
         current_user: User = Depends(get_current_user),
@@ -51,7 +55,7 @@ def require_institution_role(*allowed_roles: str) -> Callable:
                 InstitutionMembership.status == "active",
             )
         )
-        if membership is None or membership.role not in allowed_roles:
+        if membership is None or membership.role.strip().lower() not in normalized_roles:
             raise HTTPException(status_code=403, detail="Insufficient institution permissions")
         return membership
     return dependency
