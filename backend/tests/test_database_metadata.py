@@ -6,11 +6,9 @@ def test_initial_tenant_tables_are_registered() -> None:
     assert {"institutions", "users", "audit_logs"}.issubset(Base.metadata.tables)
 
 
-def test_user_email_is_unique_per_institution() -> None:
+def test_global_user_email_is_unique() -> None:
     user_table = Base.metadata.tables["users"]
-    constraints = [
-        constraint
-        for constraint in user_table.constraints
-        if getattr(constraint, "name", None) == "uq_users_institution_email"
-    ]
-    assert len(constraints) == 1
+    email_column = user_table.c.email
+    assert email_column.unique is True
+    assert email_column.index is True
+    assert "institution_id" not in user_table.c
