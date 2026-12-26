@@ -225,3 +225,16 @@ Attendance routes are mounted under /api/v1/institutions/{institution_id}/attend
 - POST /sessions/{session_id}/cancel cancels an unsubmitted draft; locked attendance cannot be cancelled through this route.
 
 The Faculty portal includes the attendance workflow; the API also permits HOD memberships when the HOD has a matching active faculty profile and teaching assignment. Attendance corrections, approvals, exports, parent notifications and database-backed concurrency tests remain future work. Attendance session creation, roster locking and draft cancellation write audit events in the same database transaction as the attendance change. The API uses the existing attendance tables from migration 0003; no additional table migration is required for this workflow.
+
+
+## Attendance correction and HOD approval
+
+Locked attendance is never edited directly by faculty. The correction workflow is mounted under `/api/v1/institutions/{institution_id}/attendance`:
+
+- `POST /records/{attendance_record_id}/corrections` — Faculty (or an HOD acting as assigned teaching faculty) requests a new status and supplies a reason of at least 10 characters.
+- `GET /corrections/pending` — HOD retrieves pending requests only for departments where their own faculty profile has an active HOD assignment.
+- `POST /corrections/{correction_id}/review` — HOD approves or rejects a request, optionally adding a review note.
+
+The service verifies that the requesting faculty member owns the original attendance session, that the session is locked, and that the requested status differs from the current status. A request cannot be reviewed by its requester. Approval changes the attendance record; rejection leaves it unchanged. Both outcomes retain the request and reviewer history. A partial unique index allows only one pending correction per attendance record, and audit events are written in the same transaction as requests and decisions.
+
+Migration `0014_attendance_correction_workflow` adds the pending-request uniqueness and status/decision constraints. Apply `alembic upgrade head` before using these routes. The workflow has unit-level request/review schema tests; live PostgreSQL transaction, authorization and concurrency integration tests are still required. A HOD review UI is a follow-on frontend task; these API routes are available in the interactive API documentation.
