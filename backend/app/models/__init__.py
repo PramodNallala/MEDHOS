@@ -16,6 +16,7 @@ from app.models.finance import (
     StudentConcession,
 )
 from app.models.institution import Institution
+from app.models.department_leadership import DepartmentHeadAssignment
 from app.models.learning import CourseEnrollment, LearningCourse
 from app.models.membership import InstitutionMembership
 from app.models.projects import Project, ProjectParticipant
@@ -37,7 +38,7 @@ __all__ = [
     "LearningCourse", "Program", "Project", "ProjectParticipant", "Section",
     "PaymentReconciliationBatch", "PaymentReconciliationItem", "SectionMentorAssignment",
     "Semester", "StudentConcession", "StudentEnrollment", "StudentProfile",
-    "Subject", "User", "StaffInvitation",
+    "Subject", "User", "StaffInvitation", "DepartmentHeadAssignment",
     "AchievementAward", "AchievementDefinition", "NotificationContact",
     "NotificationDelivery", "NotificationEvent", "NotificationPreference",
     "AptitudeAttempt", "AptitudeQuestion", "AptitudeTest", "AssignmentSubmission",
