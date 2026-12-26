@@ -1,5 +1,3 @@
-import uuid
-
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -13,4 +11,4 @@ class Institution(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     slug: Mapped[str] = mapped_column(String(80), unique=True, index=True, nullable=False)
     status: Mapped[str] = mapped_column(String(24), default="active", nullable=False)
 
-    users: Mapped[list["User"]] = relationship(back_populates="institution")
+    memberships: Mapped[list["InstitutionMembership"]] = relationship(back_populates="institution")
