@@ -171,3 +171,12 @@ Frontend workspaces:
 - Chairman and Principal workspaces link to these administration pages.
 
 The API currently expects an already-created MEDHOS account and active Faculty/HOD membership before a faculty profile can be created. User discovery by email and automated faculty assignment to subject/section combinations are follow-on work. These routes have not yet been validated against a live PostgreSQL database; apply migrations 0009–0011 and run integration tests before production use.
+
+
+Additional teaching and mentorship routes:
+- `POST /api/v1/institutions/{institution_id}/faculty-assignments` assigns a faculty profile to a subject, section and academic year. Assignment uniqueness includes the academic year, so next year's teaching load can be recorded independently.
+- `GET /api/v1/institutions/{institution_id}/section-mentor-assignments` lists section mentor and class-in-charge assignments.
+- `POST /api/v1/institutions/{institution_id}/sections/{section_id}/mentor-assignments` creates a mentor or class-in-charge assignment after institution-scope validation.
+- `POST /api/v1/institutions/{institution_id}/section-mentor-assignments/{assignment_id}/end` ends an active assignment while retaining its history.
+
+Database migrations 0010–0012 add department head history, year-aware faculty assignment uniqueness, and a partial unique index that permits one active mentor and one active class-in-charge per section/year. These migrations are committed but still require application and database integration testing.
