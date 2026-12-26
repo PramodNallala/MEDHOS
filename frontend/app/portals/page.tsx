@@ -12,7 +12,7 @@ const portals = [
 ] as const;
 type Role = typeof portals[number]["role"];
 type Access = { institution_id: string; institution_name: string; institution_slug: string; role: string };
-type Dashboard = { institution_id: string; institution_name: string; role: string; scope_label: string; metrics: { key: string; label: string; value: number; description: string }[]; departments: { id: string; name: string; code: string }[]; faculty_subject_insights: { subject_code: string; subject_name: string; section_name: string; sessions_total: number; sessions_locked: number; sessions_draft: number; records_marked: number; present: number; absent: number; late: number; excused: number }[]; department_insights: { department_id: string; department_name: string; department_code: string; programs: number; sections: number; faculty: number; active_students: number; seat_capacity: number; occupied_seats: number; capacity_utilization_percent: number | null }[]; timetable_slots: { day_of_week: number; period_number: number; starts_at: string; ends_at: string; room_name: string | null; subject_code: string; subject_name: string; section_name: string }[] };
+type Dashboard = { institution_id: string; institution_name: string; role: string; scope_label: string; metrics: { key: string; label: string; value: number; description: string }[]; departments: { id: string; name: string; code: string }[]; principal_academic_insights: { department_id: string; department_name: string; department_code: string; examinations_total: number; examinations_with_published_results: number; published_result_records: number; average_published_percentage: number | null }[]; faculty_subject_insights: { subject_code: string; subject_name: string; section_name: string; sessions_total: number; sessions_locked: number; sessions_draft: number; records_marked: number; present: number; absent: number; late: number; excused: number }[]; department_insights: { department_id: string; department_name: string; department_code: string; programs: number; sections: number; faculty: number; active_students: number; seat_capacity: number; occupied_seats: number; capacity_utilization_percent: number | null }[]; timetable_slots: { day_of_week: number; period_number: number; starts_at: string; ends_at: string; room_name: string | null; subject_code: string; subject_name: string; section_name: string }[] };
 type TeachingAssignment = { id: string; academic_year_id: string; academic_year_name: string; subject_id: string; subject_code: string; subject_name: string; section_id: string; section_name: string; assignment_role: string };
 type AttendanceSession = { id: string; session_date: string; period_number: number; subject_id: string; section_id: string; status: string; topic: string | null };
 type RosterStudent = { student_enrollment_id: string; student_number: string; full_name: string };
@@ -295,6 +295,23 @@ export default function StaffPortalsPage({ initialRole = "faculty", showRoleChoo
               <a className="setup-secondary" href="/institution/academic-staff">Review faculty & HOD access ↗</a>
               <a className="setup-secondary" href="/institution/setup">Review academic structure ↗</a>
             </div>
+          </section>}
+
+          {role === "principal" && <section className="principal-academic-intelligence" aria-label="Institution academic performance intelligence">
+            <div className="setup-eyebrow">ACADEMIC PERFORMANCE INTELLIGENCE</div>
+            <h3>Department examination & results overview</h3>
+            <p>Performance averages use published student results only. Unpublished marks are excluded. No pass-rate is inferred without an institution-defined grading threshold.</p>
+            {dashboard.principal_academic_insights.length ? <div className="principal-academic-grid">
+              {dashboard.principal_academic_insights.map(item => <article className="principal-academic-card" key={item.department_id}>
+                <div className="principal-academic-title"><strong>{item.department_name}</strong><span>{item.department_code}</span></div>
+                <div className="principal-academic-stats">
+                  <div><b>{item.examinations_total}</b><span>Examinations</span></div>
+                  <div><b>{item.examinations_with_published_results}</b><span>With published results</span></div>
+                  <div><b>{item.published_result_records.toLocaleString("en-IN")}</b><span>Published records</span></div>
+                </div>
+                <div className="principal-academic-average"><span>Average published score</span><strong>{item.average_published_percentage === null ? "Not available" : `${item.average_published_percentage.toFixed(2)}%`}</strong></div>
+              </article>)}
+            </div> : <div className="principal-academic-empty">No department examination records are available yet. Academic performance will appear here after examinations and published results are recorded.</div>}
           </section>}
 
           {role==="faculty" && <section className="staff-department-list" id="operations"><div className="setup-eyebrow">FACULTY OPERATIONS</div><h3>Mark class attendance</h3><p>Only classes assigned to your verified faculty profile are available. Every active student must receive one status before the session is locked.</p>
