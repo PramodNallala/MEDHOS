@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, func, Index, text
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, Time, UniqueConstraint, func, Index, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -142,3 +142,42 @@ class ExaminationResult(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     remarks: Mapped[str | None] = mapped_column(String(500))
     evaluated_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
     published: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+
+class TimetableSlot(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "timetable_slots"
+    __table_args__ = (
+        CheckConstraint("day_of_week BETWEEN 1 AND 7", name="timetable_day_of_week_valid"),
+        CheckConstraint("period_number > 0", name="timetable_period_number_positive"),
+        CheckConstraint("ends_at > starts_at", name="timetable_time_range_valid"),
+        Index(
+            "uq_timetable_section_slot_active",
+            "section_id", "academic_year_id", "day_of_week", "period_number",
+            unique=True,
+            postgresql_where=text("status = 'scheduled'"),
+        ),
+        Index(
+            "uq_timetable_faculty_slot_active",
+            "faculty_profile_id", "academic_year_id", "day_of_week", "period_number",
+            unique=True,
+            postgresql_where=text("status = 'scheduled'"),
+        ),
+        Index(
+            "uq_timetable_room_slot_active",
+            "institution_id", "room_name", "academic_year_id", "day_of_week", "period_number",
+            unique=True,
+            postgresql_where=text("status = 'scheduled' AND room_name IS NOT NULL"),
+        ),
+    )
+
+    institution_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("institutions.id", ondelete="RESTRICT"), nullable=False, index=True)
+    academic_year_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("academic_years.id", ondelete="RESTRICT"), nullable=False, index=True)
+    section_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sections.id", ondelete="RESTRICT"), nullable=False, index=True)
+    subject_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("subjects.id", ondelete="RESTRICT"), nullable=False, index=True)
+    faculty_profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("faculty_profiles.id", ondelete="RESTRICT"), nullable=False, index=True)
+    day_of_week: Mapped[int] = mapped_column(Integer, nullable=False)
+    period_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    starts_at: Mapped[object] = mapped_column(Time, nullable=False)
+    ends_at: Mapped[object] = mapped_column(Time, nullable=False)
+    room_name: Mapped[str | None] = mapped_column(String(80))
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="scheduled")
