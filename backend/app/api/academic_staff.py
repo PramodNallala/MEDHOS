@@ -11,13 +11,14 @@ from app.models.membership import InstitutionMembership
 from app.schemas.academic_staff import (
     DepartmentHeadCreate, DepartmentHeadRead, FacultyAssignmentCreate,
     FacultyAssignmentRead, FacultyProfileCreate, FacultyProfileRead,
-    SectionMentorCreate, SectionMentorRead,
+    SectionMentorCreate, SectionMentorRead, EligibleFacultyUserRead,
 )
 from app.services.academic_staff import (
     AcademicStaffConflict, AcademicStaffNotFound, assign_department_head,
     assign_faculty_to_section, create_faculty_profile, end_department_head_assignment,
     get_department_head, list_faculty_assignments, list_faculty_profiles,
     assign_section_mentor, end_section_mentor_assignment, list_section_mentor_assignments,
+    list_eligible_faculty_users,
 )
 
 router = APIRouter(prefix="/institutions/{institution_id}", tags=["academic-staff"])
@@ -183,3 +184,13 @@ async def end_section_mentor(
         return await end_section_mentor_assignment(session, institution_id, assignment_id)
     except AcademicStaffNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/eligible-faculty-users", response_model=list[EligibleFacultyUserRead])
+async def get_eligible_faculty_users(
+    institution_id: UUID,
+    search: str | None = None,
+    _membership: InstitutionMembership = Depends(require_institution_role(*MANAGEMENT_ROLES)),
+    session: AsyncSession = Depends(get_db_session),
+):
+    return await list_eligible_faculty_users(session, institution_id, search)
