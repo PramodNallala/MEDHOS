@@ -98,3 +98,11 @@ The test suite includes unit tests for password hashing, token validation, learn
 ## Initial schema
 
 The schema includes global users, optional institution memberships, institution and academic records, finance, learning, projects, SkillMatrix, achievements and notifications. Apply migrations before using the database. Review migration behavior and run migration tests against a disposable PostgreSQL database before production use.
+
+## Institution onboarding
+
+- `GET /api/v1/institutions` returns a paginated public directory of active institutions. Supports `search`, `limit` (1–50), and `offset`.
+- `POST /api/v1/institutions/register` requires a bearer access token and submits an institution for platform review.
+- New institution records use `pending_review`; the submitting user's `institution_admin` membership remains `pending`. Registration does not self-approve or grant active tenant access.
+- Institution metadata includes city, state, country, website, contact email, optional logo URL, and JSON branding tokens. Actual image storage/upload and platform-admin approval tooling are not implemented yet.
+- Apply Alembic revision `0008_institution_onboarding` before using these fields.
