@@ -2,12 +2,15 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import case, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_current_user, require_platform_admin
 from app.db.session import get_db_session
 from app.models.user import User
+from app.models.institution import Institution
+from app.models.membership import InstitutionMembership
 from app.schemas.institution import (
     InstitutionDirectoryItem,
     InstitutionDirectoryResponse,
@@ -15,6 +18,7 @@ from app.schemas.institution import (
     InstitutionRegistrationResponse,
     InstitutionReviewRequest,
     InstitutionReviewResponse,
+    PlatformOverviewResponse,
 )
 from app.services.institutions import (
     discover_active_institutions,
@@ -131,4 +135,41 @@ async def review(
             if payload.decision == "approve"
             else "Institution registration rejected. Its pending administrator membership was rejected."
         ),
+    )
+
+
+
+@router.get("/platform-overview", response_model=PlatformOverviewResponse)
+async def platform_overview(
+    _reviewer: User = Depends(require_platform_admin),
+    session: AsyncSession = Depends(get_db_session),
+) -> PlatformOverviewResponse:
+    """Return global platform counts; never expose institution-level private records."""
+    institution_counts = (await session.execute(
+        select(
+            func.count(Institution.id).label("institutions_total"),
+            func.count(case((Institution.status == "active", Institution.id))).label("institutions_active"),
+            func.count(case((Institution.status == "pending_review", Institution.id))).label("institutions_pending"),
+            func.count(case((Institution.status == "rejected", Institution.id))).label("institutions_rejected"),
+        )
+    )).one()
+    user_counts = (await session.execute(
+        select(
+            func.count(User.id).label("users_total"),
+            func.count(case((User.status == "active", User.id))).label("users_active"),
+        )
+    )).one()
+    membership_counts = (await session.execute(
+        select(func.count(InstitutionMembership.id)).where(
+            InstitutionMembership.status == "active"
+        )
+    )).scalar_one()
+    return PlatformOverviewResponse(
+        institutions_total=int(institution_counts.institutions_total or 0),
+        institutions_active=int(institution_counts.institutions_active or 0),
+        institutions_pending=int(institution_counts.institutions_pending or 0),
+        institutions_rejected=int(institution_counts.institutions_rejected or 0),
+        users_total=int(user_counts.users_total or 0),
+        users_active=int(user_counts.users_active or 0),
+        active_memberships=int(membership_counts or 0),
     )
