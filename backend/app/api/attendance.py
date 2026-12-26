@@ -22,6 +22,40 @@ router = APIRouter(prefix="/institutions/{institution_id}/attendance", tags=["at
 ATTENDANCE_ROLES = ("faculty", "hod")
 
 
+@router.get("/teaching-assignments", response_model=list[TeachingAssignmentRead])
+async def get_my_teaching_assignments(
+    institution_id: UUID,
+    current_user: User = Depends(get_current_user),
+    _membership: InstitutionMembership = Depends(require_institution_role(*ATTENDANCE_ROLES)),
+    session: AsyncSession = Depends(get_db_session),
+):
+    try:
+        return await list_my_teaching_assignments(session, current_user, institution_id)
+    except AttendanceNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/sections/{section_id}/roster", response_model=list[AttendanceRosterStudent])
+async def get_my_assigned_roster(
+    institution_id: UUID,
+    section_id: UUID,
+    subject_id: UUID,
+    academic_year_id: UUID,
+    current_user: User = Depends(get_current_user),
+    _membership: InstitutionMembership = Depends(require_institution_role(*ATTENDANCE_ROLES)),
+    session: AsyncSession = Depends(get_db_session),
+):
+    try:
+        return await get_assigned_section_roster(
+            session, current_user, institution_id,
+            academic_year_id=academic_year_id,
+            subject_id=subject_id,
+            section_id=section_id,
+        )
+    except AttendanceNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
 @router.get("/sessions", response_model=list[AttendanceSessionRead])
 async def get_my_attendance_sessions(
     institution_id: UUID,
