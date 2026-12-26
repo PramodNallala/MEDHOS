@@ -11,6 +11,8 @@ depends_on = None
 
 
 def upgrade() -> None:
+    op.execute("CREATE EXTENSION IF NOT EXISTS vector")
+
     op.create_table(
         "institutions",
         sa.Column("name", sa.String(length=200), nullable=False),
@@ -49,6 +51,7 @@ def upgrade() -> None:
         sa.Column("resource_type", sa.String(length=100), nullable=False),
         sa.Column("resource_id", sa.String(length=100), nullable=True),
         sa.Column("metadata", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.ForeignKeyConstraint(["actor_user_id"], ["users.id"], name="fk_audit_logs_actor_user_id_users", ondelete="SET NULL"),
         sa.ForeignKeyConstraint(["institution_id"], ["institutions.id"], name="fk_audit_logs_institution_id_institutions", ondelete="RESTRICT"),
@@ -56,9 +59,11 @@ def upgrade() -> None:
     )
     op.create_index("ix_audit_logs_institution_id", "audit_logs", ["institution_id"], unique=False)
     op.create_index("ix_audit_logs_actor_user_id", "audit_logs", ["actor_user_id"], unique=False)
+    op.create_index("ix_audit_logs_created_at", "audit_logs", ["created_at"], unique=False)
 
 
 def downgrade() -> None:
+    op.drop_index("ix_audit_logs_created_at", table_name="audit_logs")
     op.drop_index("ix_audit_logs_actor_user_id", table_name="audit_logs")
     op.drop_index("ix_audit_logs_institution_id", table_name="audit_logs")
     op.drop_table("audit_logs")
@@ -66,3 +71,4 @@ def downgrade() -> None:
     op.drop_table("users")
     op.drop_index("ix_institutions_slug", table_name="institutions")
     op.drop_table("institutions")
+    op.execute("DROP EXTENSION IF EXISTS vector")
