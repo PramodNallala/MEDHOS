@@ -202,3 +202,13 @@ Timetable routes are mounted under /api/v1/institutions/{institution_id}/timetab
 - POST /slots/{slot_id}/cancel cancels a scheduled period without deleting its history.
 
 The schedule checks for overlapping periods for the same faculty member, section and room. PostgreSQL partial unique indexes additionally prevent simultaneous active assignments to the same section slot, faculty slot or room slot. The academic staff workspace includes a weekly timetable form and schedule list. The current version uses a seven-day week and period numbers; advanced recurring-date calendars, substitutions, holidays, timetable optimisation and live database concurrency tests remain future work.
+
+
+## Role-aware staff dashboards
+
+Authenticated staff can load GET /api/v1/institutions/{institution_id}/staff/me/dashboard. The endpoint derives the caller's role from the active institution membership and never accepts a role selector from the client:
+- Faculty receive their own teaching assignment, section, timetable-period and attendance-session counts.
+- HODs receive aggregate counts only for departments where their own faculty profile has an active department-head assignment.
+- Principals and chairmen receive institution-wide department, program, section, faculty, student, timetable and attendance-session counts.
+
+The staff portal at /portals now loads these live aggregates after membership verification. The figures are operational summaries, not yet full analytics: attendance percentages, published-result trends, finance reporting, approval queues and JARVIS-generated insights are planned for later milestones.
