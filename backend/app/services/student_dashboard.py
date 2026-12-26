@@ -218,7 +218,13 @@ async def get_student_dashboard(
             FeePayment.amount, FeePayment.currency, FeePayment.payment_method,
             FeePayment.status, FeePayment.paid_at, FeeReceipt.receipt_number,
         )
-        .outerjoin(FeeReceipt, FeeReceipt.payment_id == FeePayment.id)
+        .outerjoin(
+            FeeReceipt,
+            and_(
+                FeeReceipt.payment_id == FeePayment.id,
+                FeeReceipt.institution_id == institution_id,
+            ),
+        )
         .where(
             FeePayment.student_enrollment_id == enrollment_id,
             FeePayment.institution_id == institution_id,
