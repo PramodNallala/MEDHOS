@@ -2,11 +2,11 @@
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.academic_operations import (
-    AttendanceSession, FacultyAssignment, FacultyProfile, Subject, TimetableSlot,
+    AttendanceRecord, AttendanceSession, FacultyAssignment, FacultyProfile, Subject, TimetableSlot,
 )
 from app.models.academics import (
     Department, Program, Section, Semester, StudentEnrollment,
@@ -57,6 +57,7 @@ async def get_staff_dashboard(
     departments: list[dict] = []
     department_insights: list[dict] = []
     timetable_slots: list[dict] = []
+    faculty_subject_insights: list[dict] = []
     scope_label = "Institution-wide"
 
     if role == "faculty":
@@ -83,6 +84,46 @@ async def get_staff_dashboard(
             AttendanceSession.institution_id == institution_id,
             AttendanceSession.faculty_profile_id == profile.id,
         ))
+        subject_rows = (await session.execute(
+            select(
+                Subject.code.label("subject_code"),
+                Subject.name.label("subject_name"),
+                Section.name.label("section_name"),
+                func.count(func.distinct(AttendanceSession.id)).label("sessions_total"),
+                func.count(func.distinct(case((AttendanceSession.status == "locked", AttendanceSession.id)))).label("sessions_locked"),
+                func.count(func.distinct(case((AttendanceSession.status == "draft", AttendanceSession.id)))).label("sessions_draft"),
+                func.count(AttendanceRecord.id).label("records_marked"),
+                func.coalesce(func.sum(case((AttendanceRecord.status == "present", 1), else_=0)), 0).label("present"),
+                func.coalesce(func.sum(case((AttendanceRecord.status == "absent", 1), else_=0)), 0).label("absent"),
+                func.coalesce(func.sum(case((AttendanceRecord.status == "late", 1), else_=0)), 0).label("late"),
+                func.coalesce(func.sum(case((AttendanceRecord.status == "excused", 1), else_=0)), 0).label("excused"),
+            )
+            .join(Subject, Subject.id == AttendanceSession.subject_id)
+            .join(Section, Section.id == AttendanceSession.section_id)
+            .outerjoin(AttendanceRecord, AttendanceRecord.session_id == AttendanceSession.id)
+            .where(
+                AttendanceSession.institution_id == institution_id,
+                AttendanceSession.faculty_profile_id == profile.id,
+            )
+            .group_by(Subject.code, Subject.name, Section.name)
+            .order_by(Subject.code, Section.name)
+        )).all()
+        faculty_subject_insights = [
+            {
+                "subject_code": row.subject_code,
+                "subject_name": row.subject_name,
+                "section_name": row.section_name,
+                "sessions_total": int(row.sessions_total or 0),
+                "sessions_locked": int(row.sessions_locked or 0),
+                "sessions_draft": int(row.sessions_draft or 0),
+                "records_marked": int(row.records_marked or 0),
+                "present": int(row.present or 0),
+                "absent": int(row.absent or 0),
+                "late": int(row.late or 0),
+                "excused": int(row.excused or 0),
+            }
+            for row in subject_rows
+        ]
         slot_rows = (await session.execute(
             select(
                 TimetableSlot.day_of_week, TimetableSlot.period_number,
@@ -278,4 +319,5 @@ async def get_staff_dashboard(
         "departments": departments,
         "department_insights": department_insights,
         "timetable_slots": timetable_slots,
+        "faculty_subject_insights": faculty_subject_insights,
     }
