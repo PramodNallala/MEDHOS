@@ -435,3 +435,11 @@ td > strong small { color: #748098; font-size: 8px; font-weight: 400; }
 .principal-academic-average span { color:#9eafc3; font-size:9px; }
 .principal-academic-average strong { color:#b8d8ff; font:800 15px Manrope; }
 .principal-academic-empty { margin-top:14px; padding:15px; border:1px dashed rgba(109,174,255,.2); border-radius:9px; color:#a7b5c8; font-size:10px; line-height:1.7; }
+
+
+/* Chairman strategic academic portfolio variant */
+.chairman-academic-intelligence { border-color:rgba(211,177,103,.24); background:linear-gradient(145deg,rgba(57,43,25,.38),rgba(20,19,25,.78)); }
+.chairman-academic-intelligence .principal-academic-card { border-color:rgba(211,177,103,.2); background:rgba(25,22,17,.55); }
+.chairman-academic-intelligence .principal-academic-title span { border-color:rgba(211,177,103,.3); color:#e4c98d; }
+.chairman-academic-intelligence .principal-academic-stats b,.chairman-academic-intelligence .principal-academic-average strong { color:#ead4a5; }
+.chairman-academic-intelligence .principal-academic-average { border-color:rgba(211,177,103,.16); }
