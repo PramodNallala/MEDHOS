@@ -10,7 +10,7 @@ from app.models.academic_operations import (
     Subject,
 )
 from app.models.academics import (
-    Department, Program, Section, Semester, StudentEnrollment,
+    Department, Program, Section, Semester, StudentEnrollment, StudentProfile,
 )
 from app.models.department_leadership import DepartmentHeadAssignment
 from app.models.user import User
@@ -248,3 +248,38 @@ async def review_attendance_correction(
     await session.commit()
     await session.refresh(correction)
     return correction
+
+
+async def list_my_session_records(
+    session: AsyncSession, user: User, institution_id: UUID, session_id: UUID,
+) -> list[dict]:
+    profile = await _active_faculty_profile(session, institution_id, user.id)
+    attendance = await session.scalar(select(AttendanceSession).where(
+        AttendanceSession.id == session_id,
+        AttendanceSession.institution_id == institution_id,
+        AttendanceSession.faculty_profile_id == profile.id,
+        AttendanceSession.status == "locked",
+    ))
+    if attendance is None:
+        raise AttendanceCorrectionNotFound("Locked attendance session not found for your faculty account")
+    rows = (await session.execute(
+        select(
+            AttendanceRecord.id, AttendanceRecord.student_enrollment_id,
+            StudentEnrollment.student_number, User.full_name, AttendanceRecord.status,
+        )
+        .join(StudentEnrollment, StudentEnrollment.id == AttendanceRecord.student_enrollment_id)
+        .join(StudentProfile, StudentProfile.id == StudentEnrollment.student_profile_id)
+        .join(User, User.id == StudentProfile.user_id)
+        .where(AttendanceRecord.session_id == attendance.id)
+        .order_by(StudentEnrollment.student_number.asc())
+    )).all()
+    return [
+        {
+            "attendance_record_id": row[0],
+            "student_enrollment_id": row[1],
+            "student_number": row[2],
+            "full_name": row[3],
+            "status": row[4],
+        }
+        for row in rows
+    ]
