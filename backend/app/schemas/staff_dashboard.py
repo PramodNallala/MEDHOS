@@ -22,3 +22,4 @@ class DashboardTimetableSlot(BaseModel):\n    day_of_week: int\n    period_numbe
     scope_label: str
     metrics: list[DashboardMetric]
     departments: list[DashboardDepartment]
+    timetable_slots: list[DashboardTimetableSlot] = Field(default_factory=list)
