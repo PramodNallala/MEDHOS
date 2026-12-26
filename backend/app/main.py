@@ -12,6 +12,7 @@ from app.api.academic_staff import router as academic_staff_router
 from app.api.timetable import router as timetable_router
 from app.api.staff_dashboard import router as staff_dashboard_router
 from app.api.attendance import router as attendance_router
+from app.api.attendance_corrections import router as attendance_corrections_router
 from app.core.config import settings
 
 if settings.app_env == "production" and settings.secret_key == "medhos-development-secret-change-before-production":
@@ -43,6 +44,7 @@ app.include_router(academic_staff_router, prefix=settings.api_v1_prefix)
 app.include_router(timetable_router, prefix=settings.api_v1_prefix)
 app.include_router(staff_dashboard_router, prefix=settings.api_v1_prefix)
 app.include_router(attendance_router, prefix=settings.api_v1_prefix)
+app.include_router(attendance_corrections_router, prefix=settings.api_v1_prefix)
 
 
 @app.get("/", tags=["system"])
