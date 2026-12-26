@@ -95,6 +95,7 @@ async def assign_faculty_to_section(
         FacultyAssignment.faculty_profile_id == faculty_profile_id,
         FacultyAssignment.subject_id == subject_id,
         FacultyAssignment.section_id == section_id,
+        FacultyAssignment.academic_year_id == academic_year_id,
     ))
     if existing is not None:
         raise AcademicStaffConflict("This faculty member is already assigned to this subject and section")
