@@ -204,4 +204,5 @@ async def get_staff_dashboard(
         "scope_label": scope_label,
         "metrics": metrics,
         "departments": departments,
+        "timetable_slots": timetable_slots,
     }
