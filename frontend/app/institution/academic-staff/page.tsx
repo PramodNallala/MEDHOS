@@ -40,6 +40,7 @@ export default function AcademicStaffPage() {
       fetch(`${base}/academic-structure/subjects`,{headers,cache:"no-store"}),
       fetch(`${base}/academic-structure/academic-years`,{headers,cache:"no-store"}),
       fetch(`${base}/academic-structure/sections`,{headers,cache:"no-store"}),
+      fetch(`${base}/academic-structure/programs`,{headers,cache:"no-store"}),
     ]);
     const dj=await d.json(); const fj=await f.json(); const uj=await u.json();
     const sj=await s.json(); const yj=await y.json(); const secj=await sec.json(); const pj=await p.json();
@@ -49,7 +50,8 @@ export default function AcademicStaffPage() {
     if(!s.ok) throw new Error(sj.detail||"Could not load subjects.");
     if(!y.ok) throw new Error(yj.detail||"Could not load academic years.");
     if(!sec.ok) throw new Error(secj.detail||"Could not load sections.");
-    setDepartments(dj);setFaculty(fj);setEligibleUsers(uj);setSubjects(sj);setAcademicYears(yj);setSections(secj);
+    if(!p.ok) throw new Error(pj.detail||"Could not load programs.");
+    setDepartments(dj);setFaculty(fj);setEligibleUsers(uj);setSubjects(sj);setAcademicYears(yj);setSections(secj);setPrograms(pj);
     const headRows=await Promise.all(dj.map(async (dep:Department)=>{
       const response=await fetch(`${base}/departments/${dep.id}/head`,{headers,cache:"no-store"});
       if(!response.ok) return [dep.id,null] as const;
