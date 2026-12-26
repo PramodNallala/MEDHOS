@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.academic_operations import FacultyAssignment, FacultyProfile
+from app.models.academic_operations import FacultyAssignment, FacultyProfile, Subject
 from app.models.academics import AcademicYear, Department, Program, Section, Semester
 from app.models.department_leadership import DepartmentHeadAssignment
 from app.models.membership import InstitutionMembership
@@ -75,9 +75,9 @@ async def assign_faculty_to_section(
         FacultyProfile.institution_id == institution_id,
         FacultyProfile.status == "active",
     ))
-    subject = await session.scalar(select(__import__("app.models.academic_operations", fromlist=["Subject"]).Subject).where(
-        __import__("app.models.academic_operations", fromlist=["Subject"]).Subject.id == subject_id,
-        __import__("app.models.academic_operations", fromlist=["Subject"]).Subject.institution_id == institution_id,
+    subject = await session.scalar(select(Subject).where(
+        Subject.id == subject_id,
+        Subject.institution_id == institution_id,
     ))
     section = await session.scalar(
         select(Section).join(Semester, Section.semester_id == Semester.id)
