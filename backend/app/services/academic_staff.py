@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.academic_operations import FacultyAssignment, FacultyProfile, Subject
+from app.models.academic_operations import FacultyAssignment, FacultyProfile, SectionMentorAssignment, Subject
 from app.models.academics import AcademicYear, Department, Program, Section, Semester
 from app.models.department_leadership import DepartmentHeadAssignment
 from app.models.membership import InstitutionMembership
@@ -199,3 +199,84 @@ async def get_department_head(
         DepartmentHeadAssignment.department_id == department_id,
         DepartmentHeadAssignment.ends_on.is_(None),
     ))
+
+
+async def assign_section_mentor(
+    session: AsyncSession, institution_id: UUID, section_id: UUID, *,
+    faculty_profile_id: UUID, academic_year_id: UUID,
+    assignment_role: str, starts_on: date,
+):
+    profile = await session.scalar(select(FacultyProfile).where(
+        FacultyProfile.id == faculty_profile_id,
+        FacultyProfile.institution_id == institution_id,
+        FacultyProfile.status == "active",
+    ))
+    section = await session.scalar(
+        select(Section).join(Semester, Section.semester_id == Semester.id)
+        .join(Program, Semester.program_id == Program.id)
+        .join(Department, Program.department_id == Department.id)
+        .where(Section.id == section_id, Department.institution_id == institution_id)
+    )
+    year = await session.scalar(select(AcademicYear).where(
+        AcademicYear.id == academic_year_id,
+        AcademicYear.institution_id == institution_id,
+    ))
+    if not all((profile, section, year)):
+        raise AcademicStaffNotFound("Faculty profile, section and academic year must all belong to this institution")
+    if starts_on > date.today():
+        raise AcademicStaffConflict("A mentor assignment cannot start in the future")
+    existing = await session.scalar(select(SectionMentorAssignment).where(
+        SectionMentorAssignment.section_id == section_id,
+        SectionMentorAssignment.academic_year_id == academic_year_id,
+        SectionMentorAssignment.assignment_role == assignment_role,
+        SectionMentorAssignment.ends_on.is_(None),
+    ).with_for_update())
+    if existing is not None:
+        raise AcademicStaffConflict("An active assignment for this section, academic year and role already exists")
+    assignment = SectionMentorAssignment(
+        section_id=section_id, faculty_profile_id=faculty_profile_id,
+        academic_year_id=academic_year_id, assignment_role=assignment_role,
+        starts_on=starts_on,
+    )
+    session.add(assignment)
+    await session.commit()
+    await session.refresh(assignment)
+    return assignment
+
+
+async def list_section_mentor_assignments(
+    session: AsyncSession, institution_id: UUID,
+):
+    statement = (
+        select(SectionMentorAssignment)
+        .join(Section, SectionMentorAssignment.section_id == Section.id)
+        .join(Semester, Section.semester_id == Semester.id)
+        .join(Program, Semester.program_id == Program.id)
+        .join(Department, Program.department_id == Department.id)
+        .where(Department.institution_id == institution_id)
+        .order_by(SectionMentorAssignment.created_at.desc())
+    )
+    return list((await session.scalars(statement)).all())
+
+
+async def end_section_mentor_assignment(
+    session: AsyncSession, institution_id: UUID, assignment_id: UUID,
+):
+    assignment = await session.scalar(
+        select(SectionMentorAssignment)
+        .join(Section, SectionMentorAssignment.section_id == Section.id)
+        .join(Semester, Section.semester_id == Semester.id)
+        .join(Program, Semester.program_id == Program.id)
+        .join(Department, Program.department_id == Department.id)
+        .where(
+            SectionMentorAssignment.id == assignment_id,
+            Department.institution_id == institution_id,
+            SectionMentorAssignment.ends_on.is_(None),
+        ).with_for_update()
+    )
+    if assignment is None:
+        raise AcademicStaffNotFound("Active mentor assignment not found")
+    assignment.ends_on = date.today()
+    await session.commit()
+    await session.refresh(assignment)
+    return assignment
