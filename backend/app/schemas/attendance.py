@@ -48,3 +48,21 @@ class AttendanceSessionRead(BaseModel):
 class AttendanceSubmissionResult(BaseModel):
     session: AttendanceSessionRead
     record_count: int
+
+
+class TeachingAssignmentRead(BaseModel):
+    id: UUID
+    academic_year_id: UUID
+    academic_year_name: str
+    subject_id: UUID
+    subject_code: str
+    subject_name: str
+    section_id: UUID
+    section_name: str
+    assignment_role: str
+
+
+class AttendanceRosterStudent(BaseModel):
+    student_enrollment_id: UUID
+    student_number: str
+    full_name: str
