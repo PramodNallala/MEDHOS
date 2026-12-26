@@ -238,3 +238,16 @@ Locked attendance is never edited directly by faculty. The correction workflow i
 The service verifies that the requesting faculty member owns the original attendance session, that the session is locked, and that the requested status differs from the current status. A request cannot be reviewed by its requester. Approval changes the attendance record; rejection leaves it unchanged. Both outcomes retain the request and reviewer history. A partial unique index allows only one pending correction per attendance record, and audit events are written in the same transaction as requests and decisions.
 
 Migration `0014_attendance_correction_workflow` adds the pending-request uniqueness and status/decision constraints. Apply `alembic upgrade head` before using these routes. The workflow has unit-level request/review schema tests; live PostgreSQL transaction, authorization and concurrency integration tests are still required. The Staff portal at `/portals` now includes a faculty correction-request form for locked sessions and an HOD department-scoped approval queue.
+
+
+## Student Academic Intelligence
+
+The authenticated student dashboard now returns explainable academic insights derived from the student's own active enrollment and published records:
+
+- Overall and subject-wise attendance risk alerts use present + late as attended and exclude excused sessions from the denominator.
+- The initial planning baseline is 75%. This is a transparent product default, **not a claim about an institution's official examination eligibility policy**. Institution-specific policy configuration is a future requirement.
+- For below-threshold attendance, the API estimates the minimum consecutive attended classes required to reach the baseline, assuming no further absences.
+- Published examination performance includes the average and latest percentage plus a directional trend based on the recent published records returned by the dashboard.
+- Improvement recommendations are deterministic and explain which attendance or performance signal triggered them; they are not AI-generated predictions.
+
+The response adds `attendance_threshold_percentage`, `attendance_alerts`, `performance_summary`, and `improvement_recommendations`. The student portal displays warning/critical attendance cards, performance summary, and next-best actions. Unit tests cover recovery arithmetic, empty records, risk levels, trends, and recommendation generation. The analytics are read-only and do not alter attendance, marks, or fee records.
