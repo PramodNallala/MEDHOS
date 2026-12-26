@@ -1,0 +1,75 @@
+"use client";
+
+import { useState } from "react";
+import type { FormEvent } from "react";
+
+const API = process.env.NEXT_PUBLIC_MEDHOS_API_URL || "http://localhost:8000";
+type Institution = { id: string; name: string; slug: string; city: string | null; state: string | null; country: string | null; logo_url: string | null };
+
+export default function AdminDashboardPage() {
+  const [email,setEmail]=useState("");
+  const [password,setPassword]=useState("");
+  const [token,setToken]=useState("");
+  const [queue,setQueue]=useState<Institution[]>([]);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+
+  async function loadQueue(accessToken:string) {
+    const response=await fetch(`${API}/api/v1/institutions/pending-review`,{headers:{Authorization:`Bearer ${accessToken}`},cache:"no-store"});
+    const result=await response.json();
+    if(!response.ok) throw new Error(result.detail||"Platform administrator access was denied.");
+    setQueue(result);
+  }
+
+  async function login(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault();setBusy(true);setError("");setNotice("");
+    try {
+      const response=await fetch(`${API}/api/v1/auth/login`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});
+      const result=await response.json();
+      if(!response.ok) throw new Error(result.detail||"Sign-in failed.");
+      await loadQueue(result.access_token);
+      setToken(result.access_token);
+    } catch(err) {setToken("");setQueue([]);setError(err instanceof Error?err.message:"Unable to sign in.");}
+    finally {setBusy(false);}
+  }
+
+  async function review(institutionId:string,decision:"approve"|"reject") {
+    setBusy(true);setError("");setNotice("");
+    try {
+      const response=await fetch(`${API}/api/v1/institutions/${institutionId}/review`,{method:"POST",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify({decision,reason:decision==="approve"?"Approved through MEDHOS platform administration.":"Rejected through MEDHOS platform administration."})});
+      const result=await response.json();
+      if(!response.ok) throw new Error(result.detail||"Institution review failed.");
+      setQueue(items=>items.filter(item=>item.id!==institutionId));
+      setNotice(result.message||`Institution ${decision}d.`);
+    } catch(err) {setError(err instanceof Error?err.message:"Institution review failed.");}
+    finally {setBusy(false);}
+  }
+
+  function signOut(){setToken("");setPassword("");setQueue([]);setNotice("");setError("");}
+
+  return <main className="setup-shell">
+    <header className="setup-header"><a className="setup-brand" href="/"><span className="setup-mark">M</span><span><strong>MEDHOS</strong><small>PLATFORM CONTROL</small></span></a><div className="setup-slogan">People | Process | AI | Campuses — A Brighter Tomorrow</div></header>
+    <section className="setup-hero"><div className="setup-eyebrow">404 ENGINEERS · PLATFORM ADMINISTRATION</div><h1>Platform command.<br/><span>One trusted control plane.</span></h1><p>The Admin workspace governs MEDHOS platform operations. It is separate from institution-level Chairman and Principal workspaces.</p></section>
+    <section className="setup-card">
+      {!token ? <form className="setup-form" onSubmit={login}>
+        <div><div className="setup-eyebrow">PLATFORM ADMINISTRATOR</div><h2>Admin sign in</h2><p>Only accounts included in the server-side platform administrator allowlist can enter this workspace.</p></div>
+        <label>Admin email<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="admin@medhos.in"/></label>
+        <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password"/></label>
+        {error&&<div className="setup-alert error" role="alert">{error}</div>}
+        <button className="setup-primary" disabled={busy}>{busy?"Verifying platform access…":"Sign in to Admin ↗"}</button>
+        <a className="setup-secondary" href="/">← Back to MEDHOS</a>
+      </form> : <div className="staff-workspace">
+        <div className="staff-workspace-top"><div><div className="setup-eyebrow">GLOBAL PLATFORM SCOPE</div><h2>Admin Control Center</h2><p>Platform-level operations and institution governance.</p></div><button className="setup-secondary" onClick={signOut}>Sign out</button></div>
+        {error&&<div className="setup-alert error" role="alert">{error}</div>}
+        {notice&&<div className="setup-alert" role="status">{notice}</div>}
+        <div className="staff-module-grid"><article className="staff-module staff-metric"><span>01</span><strong>{queue.length}</strong><b>Pending institutions</b><small>Awaiting platform review</small></article><article className="staff-module staff-metric"><span>02</span><strong>Protected</strong><b>Admin authorization</b><small>Enforced by server-side email allowlist</small></article></div>
+        <section className="staff-department-list"><div className="setup-eyebrow">INSTITUTION GOVERNANCE</div><h3>Institution review queue</h3><p>Review submitted institutions before activation. Approval activates the institution and its initial administrator membership.</p>
+          {queue.length?queue.map(item=><article className="staff-correction-item" key={item.id}><div><strong>{item.name}</strong><span>{item.slug} · {[item.city,item.state,item.country].filter(Boolean).join(", ")||"Location not provided"}</span></div><div className="staff-correction-actions"><button className="setup-primary" disabled={busy} onClick={()=>review(item.id,"approve")}>Approve</button><button className="setup-secondary" disabled={busy} onClick={()=>review(item.id,"reject")}>Reject</button></div></article>):<p>No institutions are waiting for review.</p>}
+        </section>
+        <div className="setup-alert">This is the first Admin workspace milestone. User governance, subscription controls, system health, security events and configuration management are not yet implemented.</div>
+      </div>}
+    </section>
+    <footer className="setup-footer"><span>MEDHOS · VERSION 0.1.00 · 404 ENGINEERS</span><span>FAST · RELIABLE · EFFICIENT · SECURE · UNIQUE</span></footer>
+  </main>;
+}
