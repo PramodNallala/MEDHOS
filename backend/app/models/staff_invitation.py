@@ -2,7 +2,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, String, and_
+from sqlalchemy import DateTime, ForeignKey, Index, String, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -15,10 +15,7 @@ class StaffInvitation(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "uq_staff_invitation_pending_identity",
             "institution_id", "email", "role",
             unique=True,
-            postgresql_where=and_(
-                mapped_column("accepted_at").is_(None),
-                mapped_column("revoked_at").is_(None),
-            ),
+            postgresql_where=text("accepted_at IS NULL AND revoked_at IS NULL"),
         ),
     )
 
