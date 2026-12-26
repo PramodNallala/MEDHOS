@@ -110,3 +110,18 @@ The test suite includes unit tests for password hashing, token validation, learn
 ## Initial schema
 
 The schema includes global users, optional institution memberships, institution and academic records, finance, learning, projects, SkillMatrix, achievements and notifications. Apply migrations before using the database. Review migration behavior and run migration tests against a disposable PostgreSQL database before production use.
+
+
+## Academic structure builder
+
+The authenticated institution setup API is mounted under `/api/v1/institutions/{institution_id}/academic-structure`. Only active memberships with `institution_admin`, `chairman`, or `principal` roles can manage it.
+
+Available endpoints (all require a bearer access token):
+
+- `POST/GET /departments`: create and list institution departments.
+- `POST/GET /programs`: create and list programs under departments.
+- `POST/GET /academic-years`: create and list institution academic years.
+- `POST/GET /semesters`: create and list semesters for a program and academic year.
+- `POST/GET /sections`: create and list sections under semesters, with optional capacity.
+
+The service verifies that the institution is active and that every referenced department, program, academic year and semester belongs to the institution in the URL. This prevents cross-institution references through the API. Database unique constraints provide duplicate-code/name protection. The builder currently supports create/list operations; edit/archive workflows, bulk CSV import, subject mapping, timetable setup and a visual frontend wizard remain future work.
