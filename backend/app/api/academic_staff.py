@@ -11,11 +11,13 @@ from app.models.membership import InstitutionMembership
 from app.schemas.academic_staff import (
     DepartmentHeadCreate, DepartmentHeadRead, FacultyAssignmentCreate,
     FacultyAssignmentRead, FacultyProfileCreate, FacultyProfileRead,
+    SectionMentorCreate, SectionMentorRead,
 )
 from app.services.academic_staff import (
     AcademicStaffConflict, AcademicStaffNotFound, assign_department_head,
     assign_faculty_to_section, create_faculty_profile, end_department_head_assignment,
     get_department_head, list_faculty_assignments, list_faculty_profiles,
+    assign_section_mentor, end_section_mentor_assignment, list_section_mentor_assignments,
 )
 
 router = APIRouter(prefix="/institutions/{institution_id}", tags=["academic-staff"])
@@ -132,5 +134,52 @@ async def get_department_head_route(
 ):
     try:
         return await get_department_head(session, institution_id, department_id)
+    except AcademicStaffNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/section-mentor-assignments", response_model=list[SectionMentorRead])
+async def get_section_mentor_assignments(
+    institution_id: UUID,
+    _membership: InstitutionMembership = Depends(require_institution_role(*ASSIGNMENT_ROLES)),
+    session: AsyncSession = Depends(get_db_session),
+):
+    return await list_section_mentor_assignments(session, institution_id)
+
+
+@router.post("/sections/{section_id}/mentor-assignments", response_model=SectionMentorRead, status_code=status.HTTP_201_CREATED)
+async def add_section_mentor_assignment(
+    institution_id: UUID,
+    section_id: UUID,
+    payload: SectionMentorCreate,
+    _membership: InstitutionMembership = Depends(require_institution_role(*MANAGEMENT_ROLES)),
+    session: AsyncSession = Depends(get_db_session),
+):
+    try:
+        return await assign_section_mentor(
+            session, institution_id, section_id,
+            faculty_profile_id=payload.faculty_profile_id,
+            academic_year_id=payload.academic_year_id,
+            assignment_role=payload.assignment_role,
+            starts_on=payload.starts_on,
+        )
+    except AcademicStaffNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except AcademicStaffConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except IntegrityError as exc:
+        await session.rollback()
+        raise HTTPException(status_code=409, detail="An active mentor or class-in-charge assignment already exists for this section and year") from exc
+
+
+@router.post("/section-mentor-assignments/{assignment_id}/end", response_model=SectionMentorRead)
+async def end_section_mentor(
+    institution_id: UUID,
+    assignment_id: UUID,
+    _membership: InstitutionMembership = Depends(require_institution_role(*MANAGEMENT_ROLES)),
+    session: AsyncSession = Depends(get_db_session),
+):
+    try:
+        return await end_section_mentor_assignment(session, institution_id, assignment_id)
     except AcademicStaffNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
