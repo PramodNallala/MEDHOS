@@ -72,6 +72,22 @@ type Dashboard = {
   }>;
   outstanding_balance: number;
   currency: string;
+  attendance_threshold_percentage: number;
+  attendance_alerts: Array<{
+    scope: string;
+    subject_code: string | null;
+    attendance_percentage: number;
+    threshold_percentage: number;
+    additional_classes_needed: number;
+    severity: "warning" | "critical";
+  }>;
+  performance_summary: {
+    published_exams: number;
+    average_percentage: number | null;
+    latest_percentage: number | null;
+    trend: "improving" | "declining" | "stable" | "insufficient_data";
+  };
+  improvement_recommendations: string[];
 };
 
 const API_URL = process.env.NEXT_PUBLIC_MEDHOS_API_URL || "http://localhost:8000";
@@ -281,10 +297,19 @@ export default function HomePage() {
 
             <article className="panel results-panel" id="results">
               <div className="panel-heading"><div><div className="eyebrow">YOUR ACADEMIC RECORD</div><h2>Recent results</h2></div><span className="panel-badge">LATEST 20</span></div>
+                            <div className="performance-summary">
+                <div><span>PUBLISHED EXAM AVERAGE</span><strong>{dashboard.performance_summary.average_percentage===null?"—":`${Number(dashboard.performance_summary.average_percentage).toFixed(1)}%`}</strong></div>
+                <div><span>LATEST RESULT</span><strong>{dashboard.performance_summary.latest_percentage===null?"—":`${Number(dashboard.performance_summary.latest_percentage).toFixed(1)}%`}</strong></div>
+                <div><span>PERFORMANCE TREND</span><strong className={`trend-${dashboard.performance_summary.trend}`}>{dashboard.performance_summary.trend.replaceAll("_"," ")}</strong></div>
+              </div>
               {dashboard.published_results.length ? <div className="table-wrap"><table><thead><tr><th>SUBJECT / EXAM</th><th>MARKS</th><th>GRADE</th></tr></thead><tbody>{dashboard.published_results.slice(0, 6).map((result, index) => <tr key={`${result.subject_code}-${result.examination_title}-${index}`}><td><strong>{result.subject_code}</strong><span>{result.subject_name}</span><small>{result.examination_title} · {dateLabel(result.exam_date)}</small></td><td><strong>{Number(result.marks_obtained).toFixed(1)}<small> / {Number(result.maximum_marks).toFixed(1)}</small></strong></td><td><span className="grade-pill">{result.grade || `${Number(result.percentage).toFixed(0)}%`}</span></td></tr>)}</tbody></table></div> : <div className="empty-state tall">Your published examination results will appear here.</div>}
             </article>
           </section>
 
+          {dashboard.improvement_recommendations.length > 0 && <section className="academic-recommendations">
+            <div className="eyebrow">NEXT BEST ACTIONS</div><h2>Your academic action plan</h2>
+            <div>{dashboard.improvement_recommendations.map((item,index)=><article key={index}><span>{String(index+1).padStart(2,"0")}</span><p>{item}</p></article>)}</div>
+          </section>}
           <section className="content-grid lower-grid">
             <article className="panel fees-panel" id="fees">
               <div className="panel-heading"><div><div className="eyebrow">STAY FINANCIALLY ON TRACK</div><h2>Fees & payments</h2></div><span className="panel-badge">{dashboard.fee_invoices.length} INVOICES</span></div>
