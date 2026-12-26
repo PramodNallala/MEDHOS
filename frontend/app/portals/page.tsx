@@ -51,6 +51,12 @@ export default function StaffPortalsPage({ initialRole = "faculty", showRoleChoo
   const available = access.filter(item => item.role === role);
   const selected = access.find(item => item.institution_id === institutionId && item.role === role);
   const portal = portals.find(item => item.role === role)!;
+  const workspaceNav: Record<Role, { label: string; href: string; icon: string }[]> = {
+    faculty: [{label:"My overview",href:"#overview",icon:"◫"},{label:"Teaching operations",href:"#operations",icon:"✎"},{label:"My timetable",href:"#structure",icon:"◷"}],
+    hod: [{label:"Department overview",href:"#overview",icon:"◫"},{label:"Academic approvals",href:"#operations",icon:"✓"},{label:"Department structure",href:"#structure",icon:"⌘"}],
+    principal: [{label:"Institution overview",href:"#overview",icon:"◫"},{label:"Leadership & governance",href:"#operations",icon:"▤"},{label:"Academic structure",href:"#structure",icon:"▦"}],
+    chairman: [{label:"Strategic overview",href:"#overview",icon:"◫"},{label:"Governance & oversight",href:"#operations",icon:"◇"},{label:"Institution portfolio",href:"#structure",icon:"▦"}],
+  };
 
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError("");
@@ -257,21 +263,22 @@ export default function StaffPortalsPage({ initialRole = "faculty", showRoleChoo
         <button type="button" className="setup-primary" disabled={!selected || busy} onClick={openWorkspace}>{busy ? "Loading role dashboard…" : `Open ${portal.label} workspace ↗`}</button>
         <button type="button" className="setup-secondary" onClick={signOut}>Sign out</button>
       </div>}
-      {activePortal && selected && <div className="staff-workspace">
+      {activePortal && selected && <div className={`staff-workspace role-workspace role-${role}`}>
+        <nav className="role-workspace-nav" aria-label={`${portal.label} dashboard navigation`}>{workspaceNav[role].map(item=><a key={item.href} href={item.href}><span>{item.icon}</span>{item.label}</a>)}</nav>
         <div className="staff-workspace-top"><div><div className="setup-eyebrow">{selected.institution_name.toUpperCase()}</div><h2>{portal.label} Workspace</h2><p>{portal.description}</p></div><button className="setup-secondary" onClick={signOut}>Sign out</button></div>
         <div className="staff-welcome"><span className="staff-welcome-icon">✦</span><div><strong>Welcome to MEDHOS, {portal.label}.</strong><span>Your identity and {role.toUpperCase()} access were verified against this institution's active membership.</span></div></div>
         {error && <div className="setup-alert error" role="alert">{error}</div>}
-        {(role === "chairman" || role === "principal") && <div className="staff-admin-links">
+        {(role === "chairman" || role === "principal") && <div className="staff-admin-links" id="operations">
           <a className="setup-secondary" href="/institution/staff">Staff invitations & access ↗</a>
           <a className="setup-secondary" href="/institution/academic-staff">Faculty & HOD management ↗</a>
           <a className="setup-secondary" href="/institution/setup">Academic structure setup ↗</a>
         </div>}
         {dashboard && <>
-          <div className="staff-dashboard-heading"><div><div className="setup-eyebrow">LIVE INSTITUTION DATA</div><h3>{dashboard.scope_label}</h3><p>Metrics are retrieved from MEDHOS academic records and scoped to your verified role.</p></div><button className="setup-secondary" onClick={openWorkspace} disabled={busy}>Refresh ↻</button></div>
+          <div className="staff-dashboard-heading" id="overview"><div><div className="setup-eyebrow">LIVE INSTITUTION DATA</div><h3>{dashboard.scope_label}</h3><p>Metrics are retrieved from MEDHOS academic records and scoped to your verified role.</p></div><button className="setup-secondary" onClick={openWorkspace} disabled={busy}>Refresh ↻</button></div>
           <div className="staff-module-grid">
             {dashboard.metrics.map((metric,index)=><article className="staff-module staff-metric" key={metric.key}><span>0{index+1}</span><strong>{metric.value.toLocaleString("en-IN")}</strong><b>{metric.label}</b><small>{metric.description}</small></article>)}
           </div>
-          {role==="faculty" && <section className="staff-department-list"><div className="setup-eyebrow">FACULTY OPERATIONS</div><h3>Mark class attendance</h3><p>Only classes assigned to your verified faculty profile are available. Every active student must receive one status before the session is locked.</p>
+          {role==="faculty" && <section className="staff-department-list" id="operations"><div className="setup-eyebrow">FACULTY OPERATIONS</div><h3>Mark class attendance</h3><p>Only classes assigned to your verified faculty profile are available. Every active student must receive one status before the session is locked.</p>
             {!activeAttendanceSession ? <form className="staff-attendance-form" onSubmit={startAttendance}>
               <label>Assigned subject & section<select required value={attendanceAssignmentId} onChange={e=>setAttendanceAssignmentId(e.target.value)}><option value="">Select assigned class</option>{teachingAssignments.map(item=><option key={item.id} value={item.id}>{item.subject_code} · {item.subject_name} — {item.section_name} ({item.academic_year_name})</option>)}</select></label>
               <label>Class date<input type="date" required value={attendanceDate} onChange={e=>setAttendanceDate(e.target.value)}/></label>
@@ -294,7 +301,7 @@ export default function StaffPortalsPage({ initialRole = "faculty", showRoleChoo
               <div className="staff-correction-actions"><button className="setup-primary" disabled={busy||!correctionRecordId||correctionReason.trim().length<10} onClick={submitCorrectionRequest}>Submit correction request</button><button className="setup-secondary" disabled={busy} onClick={()=>{setCorrectionSessionId("");setCorrectionRecords([]);}}>Close</button></div>
             </div>}
           </section>}
-          {role === "hod" && <section className="staff-department-list">
+          {role === "hod" && <section className="staff-department-list" id="operations">
             <div className="setup-eyebrow">ACADEMIC QUALITY · APPROVAL QUEUE</div>
             <h3>Attendance correction requests</h3>
             <p>Review requests only from departments where you hold an active HOD assignment. Approval updates the locked attendance record; rejection preserves its original status.</p>
@@ -309,8 +316,8 @@ export default function StaffPortalsPage({ initialRole = "faculty", showRoleChoo
               </article>)}
             </div> : <p>No pending correction requests in your department scope.</p>}
           </section>}
-          {dashboard.timetable_slots.length>0 && <section className="staff-department-list"><div className="setup-eyebrow">FACULTY WEEKLY SCHEDULE</div><h3>My scheduled classes</h3><div className="staff-timetable-list">{dashboard.timetable_slots.map((slot,index)=><article key={`${slot.day_of_week}-${slot.period_number}-${index}`}><div><strong>{["","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][slot.day_of_week]} · Period {slot.period_number}</strong><span>{slot.subject_code} · {slot.subject_name} · {slot.section_name}</span></div><small>{slot.starts_at.slice(0,5)}–{slot.ends_at.slice(0,5)} · {slot.room_name||"Room TBA"}</small></article>)}</div></section>}
-          {dashboard.departments.length>0 && <section className="staff-department-list"><div className="setup-eyebrow">{role==="hod"?"YOUR LEADERSHIP SCOPE":"ACADEMIC STRUCTURE"}</div><h3>Departments</h3><div className="staff-department-grid">{dashboard.departments.map(department=><article key={department.id}><strong>{department.name}</strong><span>{department.code}</span></article>)}</div></section>}
+          {dashboard.timetable_slots.length>0 && <section className="staff-department-list" id="structure"><div className="setup-eyebrow">FACULTY WEEKLY SCHEDULE</div><h3>My scheduled classes</h3><div className="staff-timetable-list">{dashboard.timetable_slots.map((slot,index)=><article key={`${slot.day_of_week}-${slot.period_number}-${index}`}><div><strong>{["","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][slot.day_of_week]} · Period {slot.period_number}</strong><span>{slot.subject_code} · {slot.subject_name} · {slot.section_name}</span></div><small>{slot.starts_at.slice(0,5)}–{slot.ends_at.slice(0,5)} · {slot.room_name||"Room TBA"}</small></article>)}</div></section>}
+          {dashboard.departments.length>0 && <section className="staff-department-list" id="structure"><div className="setup-eyebrow">{role==="hod"?"YOUR LEADERSHIP SCOPE":"ACADEMIC STRUCTURE"}</div><h3>Departments</h3><div className="staff-department-grid">{dashboard.departments.map(department=><article key={department.id}><strong>{department.name}</strong><span>{department.code}</span></article>)}</div></section>}
           <div className="setup-alert">Live summary only: detailed attendance workflows, assessment analytics, approvals, finance intelligence and JARVIS actions are separate upcoming modules.</div>
         </>}
       </div>}
