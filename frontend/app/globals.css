@@ -371,3 +371,16 @@ td > strong small { color: #748098; font-size: 8px; font-weight: 400; }
 .leadership-principal { border-top: 2px solid #6daeff; }
 .leadership-chairman { border-top: 2px solid #d5b36f; }
 @media(max-width:700px) { .staff-leadership-facts { grid-template-columns: 1fr; } .staff-leadership-brief { padding: 16px; } }
+
+/* Role-specific operational signals */
+.faculty-attendance-pulse { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; margin:14px 0 18px; }
+.faculty-attendance-pulse article { padding:13px; border:1px solid var(--line); border-radius:9px; background:rgba(12,20,30,.55); }
+.faculty-attendance-pulse span,.hod-approval-count span { display:block; color:#8290a6; font-size:8px; font-weight:800; letter-spacing:1px; }
+.faculty-attendance-pulse strong { display:block; margin-top:7px; color:#e7f5ef; font:700 21px Manrope; }
+.hod-approval-pulse { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px 20px; align-items:center; margin:0 0 16px; padding:18px; border:1px solid var(--line); border-left:3px solid #a78bfa; border-radius:11px; background:rgba(28,22,48,.45); }
+.hod-approval-pulse h3 { margin:5px 0; color:#eee9ff; font:700 17px Manrope; }
+.hod-approval-pulse p { margin:0; color:#9b9bb5; font-size:10px; line-height:1.7; }
+.hod-approval-count { min-width:100px; padding:12px 16px; text-align:center; border:1px solid rgba(167,139,250,.28); border-radius:9px; background:rgba(167,139,250,.08); }
+.hod-approval-count strong { display:block; color:#c4b5fd; font:800 28px Manrope; }
+.hod-approval-foot { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; grid-column:1/-1; padding-top:10px; border-top:1px solid var(--line); color:#9ca5b8; font-size:9px; }
+@media(max-width:650px) { .faculty-attendance-pulse { grid-template-columns:repeat(2,minmax(0,1fr)); } .hod-approval-pulse { grid-template-columns:1fr; } .hod-approval-count { justify-self:start; } }
