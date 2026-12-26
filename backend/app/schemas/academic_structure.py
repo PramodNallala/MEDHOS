@@ -86,3 +86,33 @@ class SectionRead(BaseModel):
     semester_id: UUID
     name: str
     capacity: int | None
+
+
+from decimal import Decimal
+from pydantic import Field
+
+
+class SubjectCreate(BaseModel):
+    program_id: UUID
+    code: str = Field(min_length=2, max_length=40, pattern=r"^[A-Za-z0-9_-]+$")
+    name: str = Field(min_length=2, max_length=180)
+    credits: Decimal = Field(ge=Decimal("0"), le=Decimal("99.9"), max_digits=4, decimal_places=1)
+    subject_type: str = "theory"
+
+    @model_validator(mode="after")
+    def validate_subject_type(self):
+        self.subject_type = self.subject_type.strip().lower()
+        if self.subject_type not in {"theory", "practical", "lab", "project", "elective"}:
+            raise ValueError("Unsupported subject type")
+        return self
+
+
+class SubjectRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    institution_id: UUID
+    program_id: UUID
+    code: str
+    name: str
+    credits: Decimal
+    subject_type: str
