@@ -9,7 +9,7 @@ from app.models.academic_operations import (
     AttendanceSession, FacultyAssignment, FacultyProfile, TimetableSlot,
 )
 from app.models.academics import (
-    AcademicYear, Department, Program, Section, Semester, StudentEnrollment,
+    Department, Program, Section, Semester, StudentEnrollment,
 )
 from app.models.department_leadership import DepartmentHeadAssignment
 from app.models.institution import Institution
