@@ -72,3 +72,15 @@ class InstitutionReviewResponse(BaseModel):
     status: str
     owner_membership_status: str
     message: str
+
+
+class PlatformOverviewResponse(BaseModel):
+    """Aggregate, non-identifying platform governance indicators."""
+
+    institutions_total: int = Field(ge=0)
+    institutions_active: int = Field(ge=0)
+    institutions_pending: int = Field(ge=0)
+    institutions_rejected: int = Field(ge=0)
+    users_total: int = Field(ge=0)
+    users_active: int = Field(ge=0)
+    active_memberships: int = Field(ge=0)
