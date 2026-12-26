@@ -93,7 +93,7 @@ export default function StaffPortalsPage() {
         if (!assignmentsResponse.ok) throw new Error(assignments.detail || "Unable to load your teaching assignments.");
         if (!sessionsResponse.ok) throw new Error(sessions.detail || "Unable to load your attendance sessions.");
         setTeachingAssignments(assignments); setAttendanceSessions(sessions);
-        if (assignments.length) setAttendanceAssignmentId(assignments[0].id);
+        setAttendanceAssignmentId(assignments[0]?.id || "");
       }
       setActivePortal(true);
     } catch (err) {
