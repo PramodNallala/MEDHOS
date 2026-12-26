@@ -11,11 +11,13 @@ from app.models.membership import InstitutionMembership
 from app.schemas.academic_structure import (
     AcademicYearCreate, AcademicYearRead, DepartmentCreate, DepartmentRead,
     ProgramCreate, ProgramRead, SectionCreate, SectionRead, SemesterCreate, SemesterRead,
+    SubjectCreate, SubjectRead,
 )
 from app.services.academic_structure import (
     AcademicStructureNotFound, create_academic_year, create_department,
     create_program, create_section, create_semester, list_academic_years,
     list_departments, list_programs, list_sections, list_semesters,
+    create_subject, list_subjects,
 )
 
 router = APIRouter(prefix="/institutions/{institution_id}/academic-structure", tags=["academic-structure"])
@@ -170,5 +172,37 @@ async def get_sections(
 ):
     try:
         return await list_sections(session, institution_id)
+    except AcademicStructureNotFound as exc:
+        _handle_not_found(exc)
+
+
+@router.post("/subjects", response_model=SubjectRead, status_code=status.HTTP_201_CREATED)
+async def add_subject(
+    institution_id: UUID,
+    payload: SubjectCreate,
+    _membership: InstitutionMembership = Depends(require_institution_role(*ALLOWED_ROLES)),
+    session: AsyncSession = Depends(get_db_session),
+):
+    try:
+        return await create_subject(
+            session, institution_id, program_id=payload.program_id,
+            code=payload.code, name=payload.name, credits=payload.credits,
+            subject_type=payload.subject_type,
+        )
+    except AcademicStructureNotFound as exc:
+        _handle_not_found(exc)
+    except IntegrityError as exc:
+        await session.rollback()
+        raise HTTPException(status_code=409, detail="Subject code already exists in this institution") from exc
+
+
+@router.get("/subjects", response_model=list[SubjectRead])
+async def get_subjects(
+    institution_id: UUID,
+    _membership: InstitutionMembership = Depends(require_institution_role(*ALLOWED_ROLES)),
+    session: AsyncSession = Depends(get_db_session),
+):
+    try:
+        return await list_subjects(session, institution_id)
     except AcademicStructureNotFound as exc:
         _handle_not_found(exc)
