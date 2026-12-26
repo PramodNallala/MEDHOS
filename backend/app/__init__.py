@@ -1,0 +1,1 @@
+"""MEDHOS backend application package."""
