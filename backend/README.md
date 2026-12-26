@@ -127,15 +127,20 @@ Available endpoints (all require a bearer access token):
 The service verifies that the institution is active and that every referenced department, program, academic year and semester belongs to the institution in the URL. This prevents cross-institution references through the API. Database unique constraints provide duplicate-code/name protection. The builder currently supports create/list operations; edit/archive workflows, bulk CSV import, timetable setup and a complete visual academic-structure wizard remain future work. Subject catalog create/list endpoints are now available under /subjects.
 
 
-## Role-based staff access
+## Independent MEDHOS dashboards and sign-in experiences
 
-The global identity authenticates through the same secure email/password flow. Institution-specific permissions are derived from active `institution_memberships`, not from a role selected by the user.
+MEDHOS exposes five separate dashboard entry points. Each is designed for a different person and has its own sign-in route, navigation and authorized workflows:
 
-- `GET /api/v1/auth/me/access` returns active roles at active institutions.
-- Supported staff portal experiences: Faculty, HOD, Principal and Chairman.
-- Staff portal UI: `/portals`.
-- A role must be assigned to the user's institution membership before that portal can be entered.
-- The current staff portal verifies identity and membership and displays planned module navigation. Live Faculty, HOD, Principal and Chairman dashboards and domain APIs remain future implementation milestones.
+- `/faculty` — Faculty dashboard and teaching operations.
+- `/hod` — HOD dashboard and assigned-department oversight.
+- `/principal` — Principal dashboard and institution-wide oversight.
+- `/chairman` — Chairman dashboard and strategic institution oversight.
+- `/admin` — platform administrator control center, separate from institution leadership.
+- `/portals` — directory linking to the four institutional staff sign-ins and platform Admin sign-in.
+
+Faculty, HOD, Principal and Chairman authenticate with their MEDHOS account. `GET /api/v1/auth/me/access` returns active institution memberships, and the backend authorizes each institution operation from the signed-in identity and membership; the selected URL is not itself permission. Admin uses the same credential-verification endpoint but platform operations are separately protected by `require_platform_admin` and the server-side `PLATFORM_ADMIN_EMAILS` allowlist. Admin currently includes the pending-institution review queue with approve/reject actions.
+
+The four staff URLs currently use fixed-role entry experiences backed by the existing role-scoped staff API and workflows. The dashboard UI and API capabilities are still being expanded independently by role. The Admin control center is an initial platform-operations milestone; user governance, subscription controls, system health, security-event management and configuration workflows are not yet implemented. Shared sign-in infrastructure does not mean shared dashboards or shared permissions.
 
 
 ## Staff invitations and role provisioning
