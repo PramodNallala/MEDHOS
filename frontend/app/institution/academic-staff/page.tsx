@@ -10,6 +10,7 @@ type Subject = { id: string; program_id: string; code: string; name: string; cre
 type Program = { id: string; name: string; code: string };
 type AcademicYear = { id: string; name: string; starts_on: string; ends_on: string };
 type Section = { id: string; name: string; semester_id: string };
+type TimetableSlot = { id: string; section_id: string; subject_id: string; faculty_profile_id: string; academic_year_id: string; day_of_week: number; period_number: number; starts_at: string; ends_at: string; room_name: string | null; status: string };
 type Faculty = { id: string; user_id: string; employee_number: string; designation: string | null; specialization: string | null; status: string };
 type EligibleUser = { user_id: string; email: string; full_name: string; role: string };
 type Head = { id: string; department_id: string; faculty_profile_id: string; starts_on: string; ends_on: string | null } | null;
@@ -19,6 +20,7 @@ export default function AcademicStaffPage() {
   const [token,setToken]=useState(""); const [access,setAccess]=useState<Access[]>([]);
   const [institutionId,setInstitutionId]=useState(""); const [departments,setDepartments]=useState<Department[]>([]);
   const [subjects,setSubjects]=useState<Subject[]>([]); const [programs,setPrograms]=useState<Program[]>([]); const [academicYears,setAcademicYears]=useState<AcademicYear[]>([]); const [sections,setSections]=useState<Section[]>([]);
+  const [timetableSlots,setTimetableSlots]=useState<TimetableSlot[]>([]); const [slotYear,setSlotYear]=useState(""); const [slotSection,setSlotSection]=useState(""); const [slotSubject,setSlotSubject]=useState(""); const [slotFaculty,setSlotFaculty]=useState(""); const [slotDay,setSlotDay]=useState("1"); const [slotPeriod,setSlotPeriod]=useState("1"); const [slotStart,setSlotStart]=useState("09:00"); const [slotEnd,setSlotEnd]=useState("09:50"); const [slotRoom,setSlotRoom]=useState("");
   const [newSubjectProgram,setNewSubjectProgram]=useState(""); const [newSubjectCode,setNewSubjectCode]=useState(""); const [newSubjectName,setNewSubjectName]=useState(""); const [newSubjectCredits,setNewSubjectCredits]=useState("3"); const [newSubjectType,setNewSubjectType]=useState("theory");
   const [assignmentFacultyId,setAssignmentFacultyId]=useState(""); const [assignmentSubjectId,setAssignmentSubjectId]=useState(""); const [assignmentSectionId,setAssignmentSectionId]=useState(""); const [assignmentYearId,setAssignmentYearId]=useState(""); const [assignmentRole,setAssignmentRole]=useState("subject_faculty");
   const [faculty,setFaculty]=useState<Faculty[]>([]); const [eligibleUsers,setEligibleUsers]=useState<EligibleUser[]>([]); const [heads,setHeads]=useState<Record<string,Head>>({});
@@ -33,7 +35,7 @@ export default function AcademicStaffPage() {
   }
   async function loadData(id:string,auth:string){
     const base=`${API}/api/v1/institutions/${id}`; const headers={Authorization:`Bearer ${auth}`};
-    const [d,f,u,s,y,sec,p]=await Promise.all([
+    const [d,f,u,s,y,sec,p,t]=await Promise.all([
       fetch(`${base}/academic-structure/departments`,{headers,cache:"no-store"}),
       fetch(`${base}/faculty`,{headers,cache:"no-store"}),
       fetch(`${base}/eligible-faculty-users`,{headers,cache:"no-store"}),
@@ -43,7 +45,7 @@ export default function AcademicStaffPage() {
       fetch(`${base}/academic-structure/programs`,{headers,cache:"no-store"}),
     ]);
     const dj=await d.json(); const fj=await f.json(); const uj=await u.json();
-    const sj=await s.json(); const yj=await y.json(); const secj=await sec.json(); const pj=await p.json();
+    const sj=await s.json(); const yj=await y.json(); const secj=await sec.json(); const pj=await p.json(); const tj=await t.json();
     if(!d.ok) throw new Error(dj.detail||"Could not load departments.");
     if(!f.ok) throw new Error(fj.detail||"Could not load faculty profiles.");
     if(!u.ok) throw new Error(uj.detail||"Could not load eligible faculty accounts.");
@@ -85,6 +87,20 @@ export default function AcademicStaffPage() {
       await loadData(institutionId,token);setNewSubjectCode("");setNewSubjectName("");setNotice("Subject added to the institution catalog.");
     }catch(err){setError(err instanceof Error?err.message:"Could not create subject.");}
     finally{setBusy(false);}
+  }
+  async function createTimetableSlot(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();setBusy(true);setError("");setNotice("");
+    try{
+      const response=await fetch(`${API}/api/v1/institutions/${institutionId}/timetable/slots`,{method:"POST",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify({academic_year_id:slotYear,section_id:slotSection,subject_id:slotSubject,faculty_profile_id:slotFaculty,day_of_week:Number(slotDay),period_number:Number(slotPeriod),starts_at:slotStart,ends_at:slotEnd,room_name:slotRoom||null})});
+      const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||"Could not schedule period.");
+      await loadData(institutionId,token);setNotice("Timetable period scheduled. Section, faculty and room clashes were checked.");
+    }catch(err){setError(err instanceof Error?err.message:"Could not schedule period.");}
+    finally{setBusy(false);}
+  }
+  async function cancelTimetableSlot(id:string){
+    setBusy(true);setError("");setNotice("");
+    try{const response=await fetch(`${API}/api/v1/institutions/${institutionId}/timetable/slots/${id}/cancel`,{method:"POST",headers:{Authorization:`Bearer ${token}`}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||"Could not cancel period.");await loadData(institutionId,token);setNotice("Timetable period cancelled; its history is preserved.");}
+    catch(err){setError(err instanceof Error?err.message:"Could not cancel period.");}finally{setBusy(false);}
   }
   async function assignFaculty(event:FormEvent<HTMLFormElement>){
     event.preventDefault();setBusy(true);setError("");setNotice("");
@@ -135,6 +151,21 @@ export default function AcademicStaffPage() {
           <label>Assignment type<select value={assignmentRole} onChange={e=>setAssignmentRole(e.target.value)}><option value="subject_faculty">Subject faculty</option><option value="lab_faculty">Lab faculty</option><option value="class_in_charge">Class in-charge</option></select></label>
           <button className="setup-primary" disabled={busy||!faculty.length||!subjects.length||!sections.length||!academicYears.length}>Save teaching assignment ↗</button>
         </form>
+        <form className="setup-form staff-invite-form" onSubmit={createTimetableSlot}><div><div className="setup-eyebrow">TIMETABLE INTELLIGENCE</div><h2>Schedule a class period</h2><p>MEDHOS checks the selected section, faculty member and room for overlapping scheduled classes.</p></div>
+          <label>Academic year<select required value={slotYear} onChange={e=>setSlotYear(e.target.value)}><option value="">Select academic year</option>{academicYears.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+          <label>Section<select required value={slotSection} onChange={e=>setSlotSection(e.target.value)}><option value="">Select section</option>{sections.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+          <label>Subject<select required value={slotSubject} onChange={e=>setSlotSubject(e.target.value)}><option value="">Select subject</option>{subjects.map(x=><option key={x.id} value={x.id}>{x.code} · {x.name}</option>)}</select></label>
+          <label>Faculty<select required value={slotFaculty} onChange={e=>setSlotFaculty(e.target.value)}><option value="">Select faculty</option>{faculty.map(x=><option key={x.id} value={x.id}>{x.employee_number} · {x.designation||"Faculty"}</option>)}</select></label>
+          <label>Day<select value={slotDay} onChange={e=>setSlotDay(e.target.value)}>{["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"].map((x,i)=><option key={x} value={String(i+1)}>{x}</option>)}</select></label>
+          <label>Period number<input type="number" min="1" max="20" required value={slotPeriod} onChange={e=>setSlotPeriod(e.target.value)}/></label>
+          <label>Starts at<input type="time" required value={slotStart} onChange={e=>setSlotStart(e.target.value)}/></label>
+          <label>Ends at<input type="time" required value={slotEnd} onChange={e=>setSlotEnd(e.target.value)}/></label>
+          <label>Room / lab<input value={slotRoom} onChange={e=>setSlotRoom(e.target.value)} placeholder="C-201 / AI Lab"/></label>
+          <button className="setup-primary" disabled={busy||!academicYears.length||!sections.length||!subjects.length||!faculty.length}>Schedule period ↗</button>
+        </form>
+        <div className="staff-invitation-list"><div className="staff-list-heading"><div><div className="setup-eyebrow">WEEKLY TIMETABLE</div><h2>Scheduled periods</h2></div></div>
+          {timetableSlots.length?timetableSlots.map(slot=><article className="staff-invitation-row" key={slot.id}><div><strong>{["","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][slot.day_of_week]} · Period {slot.period_number} · {slot.starts_at.slice(0,5)}–{slot.ends_at.slice(0,5)}</strong><span>{subjects.find(x=>x.id===slot.subject_id)?.name||"Subject"} · {sections.find(x=>x.id===slot.section_id)?.name||"Section"} · {faculty.find(x=>x.id===slot.faculty_profile_id)?.employee_number||"Faculty"} · {slot.room_name||"Room not set"}</span></div>{slot.status==="scheduled"?<button className="setup-secondary" disabled={busy} onClick={()=>cancelTimetableSlot(slot.id)}>Cancel</button>:<small>{slot.status}</small>}</article>):<p className="staff-empty">No timetable periods scheduled yet.</p>}
+        </div>
         <form className="setup-form staff-invite-form" onSubmit={assignHead}><div><div className="setup-eyebrow">DEPARTMENT LEADERSHIP</div><h2>Assign a Head of Department</h2><p>Only an active HOD membership with a faculty profile in this institution can be assigned. One active HOD is allowed per department.</p></div><label>Department<select required value={departmentId} onChange={e=>setDepartmentId(e.target.value)}><option value="">Select department</option>{departments.map(x=><option key={x.id} value={x.id}>{x.code} · {x.name}</option>)}</select></label><label>HOD faculty profile<select required value={hodProfileId} onChange={e=>setHodProfileId(e.target.value)}><option value="">Select HOD profile</option>{faculty.map(x=><option key={x.id} value={x.id}>{x.employee_number} · {x.designation||"Faculty"}</option>)}</select></label><label>Assignment start date<input type="date" required value={startsOn} onChange={e=>setStartsOn(e.target.value)}/></label><button className="setup-primary" disabled={busy||!departments.length||!faculty.length}>Assign HOD ↗</button></form>
         <div className="staff-invitation-list"><div className="staff-list-heading"><div><div className="setup-eyebrow">CURRENT LEADERSHIP</div><h2>Department HOD assignments</h2></div></div>{departments.map(dep=>{const head=heads[dep.id];const profile=faculty.find(x=>x.id===head?.faculty_profile_id);return <article className="staff-invitation-row" key={dep.id}><div><strong>{dep.code} · {dep.name}</strong><span>{profile?profile.employee_number+" · "+(profile.designation||"HOD"):"No active HOD assigned"}</span></div>{head&&<div className="staff-invitation-actions"><small>Since {head.starts_on}</small><button className="setup-secondary" disabled={busy} onClick={()=>endHead(dep.id)}>End assignment</button></div>}</article>})}</div>
       </>}
