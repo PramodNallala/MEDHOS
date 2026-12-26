@@ -74,3 +74,36 @@ async def read_current_user(
     return UserPublic(
         id=str(user.id), email=user.email, full_name=user.full_name, status=user.status
     )
+
+
+
+@router.get("/me/access")
+async def read_my_institution_access(
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db_session),
+) -> dict:
+    """Return active institution roles for the authenticated global identity."""
+    from app.models.institution import Institution
+    from app.models.membership import InstitutionMembership
+
+    rows = (await session.execute(
+        select(InstitutionMembership, Institution)
+        .join(Institution, Institution.id == InstitutionMembership.institution_id)
+        .where(
+            InstitutionMembership.user_id == user.id,
+            InstitutionMembership.status == "active",
+            Institution.status == "active",
+        )
+        .order_by(Institution.name.asc(), InstitutionMembership.role.asc())
+    )).all()
+    return {
+        "items": [
+            {
+                "institution_id": membership.institution_id,
+                "institution_name": institution.name,
+                "institution_slug": institution.slug,
+                "role": membership.role.strip().lower(),
+            }
+            for membership, institution in rows
+        ]
+    }
