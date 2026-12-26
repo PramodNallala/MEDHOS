@@ -59,7 +59,7 @@ export default function AdminDashboardPage() {
         {error&&<div className="setup-alert error" role="alert">{error}</div>}
         <button className="setup-primary" disabled={busy}>{busy?"Verifying platform access…":"Sign in to Admin ↗"}</button>
         <a className="setup-secondary" href="/">← Back to MEDHOS</a>
-      </form> : <div className="staff-workspace">
+      </form> : <div className="staff-workspace admin-workspace">
         <div className="staff-workspace-top"><div><div className="setup-eyebrow">GLOBAL PLATFORM SCOPE</div><h2>Admin Control Center</h2><p>Platform-level operations and institution governance.</p></div><button className="setup-secondary" onClick={signOut}>Sign out</button></div>
         {error&&<div className="setup-alert error" role="alert">{error}</div>}
         {notice&&<div className="setup-alert" role="status">{notice}</div>}
