@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.academic_operations import (
-    AttendanceSession, FacultyAssignment, FacultyProfile, TimetableSlot,
+    AttendanceSession, FacultyAssignment, FacultyProfile, Subject, TimetableSlot,
 )
 from app.models.academics import (
     Department, Program, Section, Semester, StudentEnrollment,
@@ -63,6 +63,34 @@ async def get_staff_dashboard(
             AttendanceSession.institution_id == institution_id,
             AttendanceSession.faculty_profile_id == profile.id,
         ))
+        slot_rows = (await session.execute(
+            select(
+                TimetableSlot.day_of_week, TimetableSlot.period_number,
+                TimetableSlot.starts_at, TimetableSlot.ends_at, TimetableSlot.room_name,
+                Subject.code, Subject.name, Section.name,
+            )
+            .join(Subject, Subject.id == TimetableSlot.subject_id)
+            .join(Section, Section.id == TimetableSlot.section_id)
+            .where(
+                TimetableSlot.institution_id == institution_id,
+                TimetableSlot.faculty_profile_id == profile.id,
+                TimetableSlot.status == "scheduled",
+            )
+            .order_by(TimetableSlot.day_of_week, TimetableSlot.starts_at)
+        )).all()
+        timetable_slots = [
+            {
+                "day_of_week": row.day_of_week,
+                "period_number": row.period_number,
+                "starts_at": row.starts_at,
+                "ends_at": row.ends_at,
+                "room_name": row.room_name,
+                "subject_code": row.code,
+                "subject_name": row.name,
+                "section_name": row.name_1,
+            }
+            for row in slot_rows
+        ]
         metrics = [
             _metric("subjects", "Teaching assignments", assignments, "Subject and section allocations across academic years."),
             _metric("sections", "Assigned sections", sections, "Distinct sections in your teaching allocation."),
