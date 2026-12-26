@@ -307,3 +307,11 @@ td > strong small { color: #748098; font-size: 8px; font-weight: 400; }
 .staff-correction-actions { display:flex; flex-wrap:wrap; gap:8px; width:100%; }
 .staff-correction-actions button { min-width:100px; }
 @media(max-width:640px) { .staff-correction-actions { display:grid; grid-template-columns:1fr 1fr; } .staff-correction-actions button { width:100%; } }
+
+
+.staff-correction-request { display:grid; gap:10px; margin-top:16px; padding:14px; border:1px solid rgba(143,134,255,.2); border-radius:9px; background:rgba(143,134,255,.045); }
+.staff-correction-request h4 { margin:0; color:#e5e4ff; font-size:12px; }
+.staff-correction-request p { color:#9ba5ba; font-size:10px; line-height:1.6; }
+.staff-correction-request label { display:grid; gap:6px; color:#c7cadd; font-size:10px; }
+.staff-correction-request select,.staff-correction-request textarea { width:100%; min-height:38px; padding:9px 10px; border:1px solid rgba(157,170,204,.22); border-radius:7px; background:#101626; color:#e7e9f2; font:inherit; }
+.staff-correction-request textarea { resize:vertical; }
