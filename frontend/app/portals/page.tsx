@@ -12,7 +12,7 @@ const portals = [
 ] as const;
 type Role = typeof portals[number]["role"];
 type Access = { institution_id: string; institution_name: string; institution_slug: string; role: string };
-type Dashboard = { institution_id: string; institution_name: string; role: string; scope_label: string; metrics: { key: string; label: string; value: number; description: string }[]; departments: { id: string; name: string; code: string }[]; department_insights: { department_id: string; department_name: string; department_code: string; programs: number; sections: number; faculty: number; active_students: number; seat_capacity: number; occupied_seats: number; capacity_utilization_percent: number | null }[]; timetable_slots: { day_of_week: number; period_number: number; starts_at: string; ends_at: string; room_name: string | null; subject_code: string; subject_name: string; section_name: string }[] };
+type Dashboard = { institution_id: string; institution_name: string; role: string; scope_label: string; metrics: { key: string; label: string; value: number; description: string }[]; departments: { id: string; name: string; code: string }[]; faculty_subject_insights: { subject_code: string; subject_name: string; section_name: string; sessions_total: number; sessions_locked: number; sessions_draft: number; records_marked: number; present: number; absent: number; late: number; excused: number }[]; department_insights: { department_id: string; department_name: string; department_code: string; programs: number; sections: number; faculty: number; active_students: number; seat_capacity: number; occupied_seats: number; capacity_utilization_percent: number | null }[]; timetable_slots: { day_of_week: number; period_number: number; starts_at: string; ends_at: string; room_name: string | null; subject_code: string; subject_name: string; section_name: string }[] };
 type TeachingAssignment = { id: string; academic_year_id: string; academic_year_name: string; subject_id: string; subject_code: string; subject_name: string; section_id: string; section_name: string; assignment_role: string };
 type AttendanceSession = { id: string; session_date: string; period_number: number; subject_id: string; section_id: string; status: string; topic: string | null };
 type RosterStudent = { student_enrollment_id: string; student_number: string; full_name: string };
@@ -310,6 +310,24 @@ export default function StaffPortalsPage({ initialRole = "faculty", showRoleChoo
               <button className="setup-secondary" disabled={busy} onClick={cancelAttendanceDraft}>Cancel draft</button>
             </div>}
             {attendanceNotice && <div className="setup-alert" role="status">{attendanceNotice}</div>}
+            {dashboard.faculty_subject_insights.length > 0 && <section className="faculty-subject-intelligence" aria-label="Subject-wise teaching intelligence">
+              <div className="setup-eyebrow">TEACHING INTELLIGENCE</div>
+              <h3>Subject-wise attendance activity</h3>
+              <p>Counts are calculated from your recorded attendance sessions and student records. Draft sessions are shown separately from locked sessions.</p>
+              <div className="faculty-subject-grid">{dashboard.faculty_subject_insights.map(item => <article className="faculty-subject-card" key={item.subject_code + item.section_name}>
+                <div><strong>{item.subject_name}</strong><span>{item.subject_code} · {item.section_name}</span></div>
+                <div className="faculty-subject-session-stats">
+                  <span><b>{item.sessions_total}</b>Sessions</span>
+                  <span><b>{item.sessions_locked}</b>Locked</span>
+                  <span><b>{item.sessions_draft}</b>Drafts</span>
+                  <span><b>{item.records_marked}</b>Records</span>
+                </div>
+                <div className="faculty-subject-attendance-breakdown">
+                  <span>Present <b>{item.present}</b></span><span>Absent <b>{item.absent}</b></span>
+                  <span>Late <b>{item.late}</b></span><span>Excused <b>{item.excused}</b></span>
+                </div>
+              </article>)}</div>
+            </section>}
             <div className="faculty-attendance-pulse" aria-label="Attendance session summary">
               <article><span>TOTAL SESSIONS</span><strong>{attendanceSessions.length}</strong></article>
               <article><span>LOCKED</span><strong>{attendanceSessions.filter(item=>item.status==="locked").length}</strong></article>
