@@ -180,3 +180,6 @@ Additional teaching and mentorship routes:
 - `POST /api/v1/institutions/{institution_id}/section-mentor-assignments/{assignment_id}/end` ends an active assignment while retaining its history.
 
 Database migrations 0010–0012 add department head history, year-aware faculty assignment uniqueness, and a partial unique index that permits one active mentor and one active class-in-charge per section/year. These migrations are committed but still require application and database integration testing.
+
+
+- `GET /api/v1/institutions/{institution_id}/eligible-faculty-users?search={email-or-name}` returns only active Faculty/HOD memberships in the selected institution, allowing the admin UI to select an existing invited account without manually copying a user UUID.
