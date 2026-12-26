@@ -25,6 +25,24 @@ def _metric(key: str, label: str, value: int, description: str) -> dict:
     return {"key": key, "label": label, "value": value, "description": description}
 
 
+def _chairman_portfolio_metrics(metrics: list[dict]) -> list[dict]:
+    """Present institution aggregates as strategic portfolio indicators without inventing data."""
+    values = {metric["key"]: metric["value"] for metric in metrics}
+    descriptions = {
+        "departments": ("Institution portfolio", "Academic departments in the institution's current portfolio."),
+        "students": ("Learner community", "Active student enrollments across the institution."),
+        "faculty": ("Faculty capacity", "Active faculty profiles across the institution."),
+        "programs": ("Academic offerings", "Programs configured across institution departments."),
+        "sections": ("Academic delivery units", "Configured sections across academic programs."),
+        "attendance": ("Attendance activity", "Attendance sessions recorded across the institution."),
+    }
+    order = ("departments", "students", "faculty", "programs", "sections", "attendance")
+    return [
+        _metric(key, descriptions[key][0], values[key], descriptions[key][1])
+        for key in order if key in values
+    ]
+
+
 async def get_staff_dashboard(
     session: AsyncSession, user: User, institution_id: UUID, membership: InstitutionMembership,
 ) -> dict:
@@ -152,7 +170,7 @@ async def get_staff_dashboard(
         ]
 
     elif role in {"principal", "chairman", "institution_admin"}:
-        scope_label = "Institution-wide oversight"
+        scope_label = "Strategic institution portfolio" if role == "chairman" else "Institution-wide operational oversight"
         departments = [
             {"id": str(row.id), "name": row.name, "code": row.code}
             for row in (await session.scalars(
@@ -195,6 +213,8 @@ async def get_staff_dashboard(
             _metric("timetable", "Scheduled periods", timetable, "Active timetable periods."),
             _metric("attendance", "Attendance sessions", attendance, "Attendance sessions recorded."),
         ]
+        if role == "chairman":
+            metrics = _chairman_portfolio_metrics(metrics)
     else:
         raise HTTPException(status_code=403, detail="This role does not have a staff dashboard")
 
