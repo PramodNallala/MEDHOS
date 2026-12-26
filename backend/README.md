@@ -125,3 +125,14 @@ Available endpoints (all require a bearer access token):
 - `POST/GET /sections`: create and list sections under semesters, with optional capacity.
 
 The service verifies that the institution is active and that every referenced department, program, academic year and semester belongs to the institution in the URL. This prevents cross-institution references through the API. Database unique constraints provide duplicate-code/name protection. The builder currently supports create/list operations; edit/archive workflows, bulk CSV import, subject mapping, timetable setup and a visual frontend wizard remain future work.
+
+
+## Role-based staff access
+
+The global identity authenticates through the same secure email/password flow. Institution-specific permissions are derived from active `institution_memberships`, not from a role selected by the user.
+
+- `GET /api/v1/auth/me/access` returns active roles at active institutions.
+- Supported staff portal experiences: Faculty, HOD, Principal and Chairman.
+- Staff portal UI: `/portals`.
+- A role must be assigned to the user's institution membership before that portal can be entered.
+- The current staff portal verifies identity and membership and displays planned module navigation. Live Faculty, HOD, Principal and Chairman dashboards and domain APIs remain future implementation milestones.
