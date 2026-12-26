@@ -198,7 +198,7 @@ export default function HomePage() {
               <option value="">{institutionLoading ? "Loading institutions…" : institutions.length ? "Select your institution" : "No active institutions available"}</option>
               {institutions.map((institution) => <option key={institution.id} value={institution.id}>{institution.name}{institution.city ? ` · ${institution.city}` : ""}</option>)}
             </select>
-            {!institutionLoading && institutions.length === 0 && <p className="institution-empty">Institutions appear here after MEDHOS platform approval.</p>
+            {!institutionLoading && institutions.length === 0 && <p className="institution-empty">Institutions appear here after MEDHOS platform approval.</p>}
             {error && <div className="error-message" role="alert">{error}</div>}
             <button className="primary-button login-button" disabled={loading} type="submit">{loading ? "Connecting securely…" : "Open my dashboard"} <span>↗</span></button>
           </form>
