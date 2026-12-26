@@ -236,3 +236,15 @@ class WeeklyLeaderboardEntry(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     rank: Mapped[int] = mapped_column(Integer, nullable=False)
     points: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     completed_activities: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class QuizResponse(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Learner answer record; correctness is evaluated server-side."""
+    __tablename__ = "quiz_responses"
+    __table_args__ = (UniqueConstraint("attempt_id", "question_id", name="uq_quiz_response_attempt_question"),)
+
+    attempt_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("quiz_attempts.id", ondelete="CASCADE"), nullable=False, index=True)
+    question_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("quiz_questions.id", ondelete="CASCADE"), nullable=False, index=True)
+    selected_option_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("quiz_options.id", ondelete="RESTRICT"))
+    answer_text: Mapped[str | None] = mapped_column(Text)
+    awarded_points: Mapped[float] = mapped_column(Numeric(7, 2), nullable=False, default=0)
