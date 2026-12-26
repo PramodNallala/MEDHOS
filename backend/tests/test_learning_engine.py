@@ -4,6 +4,8 @@ import pytest
 
 from app.learning.leaderboard import WeeklyActivity, calculate_weekly_points, rank_weekly_leaderboard
 from app.learning.recommendations import CourseCandidate, LearnerProfile, recommend_courses
+from app.learning.catalog import BRANCH_CATALOG
+from app.learning.pathways import get_learning_pathway
 
 
 def test_recommendations_prioritize_branch_year_and_foundation():
@@ -50,3 +52,13 @@ def test_leaderboard_uses_competition_ranking_and_stable_tie_break():
     ]
     result = rank_weekly_leaderboard(rows)
     assert [(r["user_id"], r["rank"]) for r in result] == [("a", 1), ("b", 1), ("c", 3)]
+
+
+def test_pathways_cover_every_supported_branch_and_year():
+    for branch in BRANCH_CATALOG:
+        for year in range(1, 5):
+            pathway = get_learning_pathway(branch, year)
+            assert pathway["branch_code"] == branch
+            assert pathway["year_level"] == year
+            assert pathway["focus_courses"]
+            assert pathway["requires_diagnostic"] is True
