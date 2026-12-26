@@ -1,7 +1,9 @@
 # MEDHOS
 
-**AI-Native University Operating System**  
-*An AI-Native Educational Intelligence Platform by 404 Engineers.*
+**AI-Native Operating Layer for Educational Institutions**  
+*People | Process | AI | Campuses — A Brighter Tomorrow.*  
+
+Built by **404 Engineers**.
 
 MEDHOS connects university operations, student academic records, skills development, projects and AI assistance in one secure platform.
 
@@ -37,7 +39,7 @@ MEDHOS is under active development. The repository contains working foundations 
 
 ### Still under development
 
-- Full institution onboarding and institution selector.
+- Institution registration and public discovery foundation (pending-review workflow); institution selector in the student sign-in flow.
 - Student timetable, calendar, notifications and assignment workflows.
 - Complete SkillMatrix learner experience, coding IDE, JAM sessions and course content.
 - Project collaboration and evaluation workflows.
