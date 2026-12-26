@@ -8,10 +8,11 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
+from app.core.security import decode_access_token
 from app.db.session import get_db_session
 from app.models.membership import InstitutionMembership
 from app.models.user import User
-from app.core.security import decode_access_token
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -35,6 +36,16 @@ async def get_current_user(
     if user is None or user.status != "active":
         raise unauthorized
     return user
+
+
+async def require_platform_admin(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """Restrict platform-level actions to an explicitly configured email allowlist."""
+    allowed_emails = settings.platform_admin_email_set
+    if not allowed_emails or current_user.email.strip().lower() not in allowed_emails:
+        raise HTTPException(status_code=403, detail="Platform administrator access required")
+    return current_user
 
 
 def require_institution_role(*allowed_roles: str) -> Callable:
