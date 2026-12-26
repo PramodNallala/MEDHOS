@@ -1,0 +1,76 @@
+"""Public registration/login and authenticated identity endpoints."""
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.security import (
+    ACCESS_TOKEN_MINUTES, create_access_token, hash_password, verify_password,
+)
+from app.db.session import get_db_session
+from app.models.user import User
+from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserPublic
+from app.api.dependencies import get_current_user
+
+router = APIRouter(prefix="/auth", tags=["authentication"])
+
+
+def _token_response(user: User) -> TokenResponse:
+    return TokenResponse(
+        access_token=create_access_token(user_id=user.id),
+        expires_in=ACCESS_TOKEN_MINUTES * 60,
+        user=UserPublic(
+            id=str(user.id), email=user.email, full_name=user.full_name, status=user.status
+        ),
+    )
+
+
+@router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
+async def register(
+    payload: RegisterRequest,
+    session: AsyncSession = Depends(get_db_session),
+) -> TokenResponse:
+    email = str(payload.email).strip().lower()
+    existing = await session.scalar(select(User).where(User.email == email))
+    if existing is not None:
+        raise HTTPException(status_code=409, detail="An account with this email already exists")
+    user = User(
+        email=email,
+        full_name=payload.full_name,
+        password_hash=hash_password(payload.password),
+        status="active",
+    )
+    session.add(user)
+    try:
+        await session.commit()
+        await session.refresh(user)
+    except IntegrityError:
+        await session.rollback()
+        raise HTTPException(status_code=409, detail="An account with this email already exists")
+    return _token_response(user)
+
+
+@router.post("/login", response_model=TokenResponse)
+async def login(
+    payload: LoginRequest,
+    session: AsyncSession = Depends(get_db_session),
+) -> TokenResponse:
+    email = str(payload.email).strip().lower()
+    user = await session.scalar(select(User).where(User.email == email))
+    if user is None or user.status != "active" or not verify_password(
+        payload.password, user.password_hash
+    ):
+        raise HTTPException(
+            status_code=401, detail="Invalid email or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return _token_response(user)
+
+
+@router.get("/me", response_model=UserPublic)
+async def read_current_user(
+    user: User = Depends(get_current_user),
+) -> UserPublic:
+    return UserPublic(
+        id=str(user.id), email=user.email, full_name=user.full_name, status=user.status
+    )
