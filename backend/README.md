@@ -92,6 +92,7 @@ If a user has no active enrollment for the institution, the endpoint returns 404
 - `GET /api/v1/institutions` returns a paginated public directory of active institutions.
 - `POST /api/v1/institutions/register` requires a bearer access token and submits an institution for platform review.
 - New institutions use `pending_review`; the submitting user's `institution_admin` membership remains `pending`.
+- `GET /api/v1/institutions/pending-review` returns the protected, oldest-first review queue for platform administrators.
 - `POST /api/v1/institutions/{institution_id}/review` accepts `{"decision":"approve"|"reject","reason":"..." }`. It requires the authenticated user's email to be in `PLATFORM_ADMIN_EMAILS`.
 - Approval changes the institution to `active` and activates its initial administrator membership in the same database transaction. Rejection changes both statuses to `rejected`.
 - Every review writes an audit event in the same transaction. Only a pending institution can be reviewed; repeated decisions return a conflict.
