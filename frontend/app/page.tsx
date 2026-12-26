@@ -203,6 +203,7 @@ export default function HomePage() {
             <button className="primary-button login-button" disabled={loading} type="submit">{loading ? "Connecting securely…" : "Open my dashboard"} <span>↗</span></button>
           </form>
           <div className="login-foot"><span className="status-dot" /> Secure student access <span>·</span> Academic data stays private</div>
+          <a className="staff-login-link" href="/portals">Faculty · HOD · Principal · Chairman login ↗</a>
         </section>
         <aside className="login-aside">
           <div className="aside-kicker">AI-NATIVE OPERATING LAYER FOR EDUCATIONAL INSTITUTIONS</div>
