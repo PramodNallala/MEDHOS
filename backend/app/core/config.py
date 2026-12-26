@@ -14,12 +14,22 @@ class Settings(BaseSettings):
     database_url: str = (
         "postgresql+asyncpg://medhos:medhos_dev_password@localhost:5432/medhos"
     )
+    platform_admin_emails: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+    @property
+    def platform_admin_email_set(self) -> set[str]:
+        """Return the explicitly configured platform-admin email allowlist."""
+        return {
+            email.strip().lower()
+            for email in self.platform_admin_emails.split(",")
+            if email.strip()
+        }
 
 
 @lru_cache
