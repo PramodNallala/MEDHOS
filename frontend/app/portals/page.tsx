@@ -242,7 +242,14 @@ export default function StaffPortalsPage({ initialRole = "faculty", showRoleChoo
           </a>)}
           <a href="/admin" className="portal-role-card"><span className="portal-role-icon">⚙</span><strong>Admin Login ↗</strong><small>Platform operations, institution approvals, access governance and system oversight.</small></a>
         </div>}
-
+        {!showRoleChooser && <form className="setup-form" onSubmit={login}>
+          <div><div className="setup-eyebrow">{role.toUpperCase()} WORKSPACE</div><h2>{portal.title}</h2><p>Sign in to your dedicated {portal.label} workspace. MEDHOS verifies your active institution membership before granting access.</p></div>
+          <label>Work email<input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} placeholder="name@institution.edu" /></label>
+          <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter your password" /></label>
+          {error && <div className="setup-alert error" role="alert">{error}</div>}
+          <button className="setup-primary" disabled={busy}>{busy ? "Verifying identity & role…" : `Sign in to ${portal.label} ↗`}</button>
+          <a className="setup-secondary" href="/portals">← Back to all staff sign-ins</a>
+        </form>}
       </> : null}
       {token && !activePortal && available.length > 0 && <div className="setup-form portal-institution-picker">
         <div><div className="setup-eyebrow">VERIFIED MEMBERSHIP</div><h2>Select institution</h2><p>Your account has an active {role.toUpperCase()} membership at the institution(s) below.</p></div>
