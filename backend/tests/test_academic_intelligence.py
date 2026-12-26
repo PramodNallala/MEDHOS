@@ -12,7 +12,7 @@ from app.learning.academic_intelligence import (
 
 @pytest.mark.parametrize(
     ("attended", "absent", "expected"),
-    [(8, 2, 0), (6, 4, 2), (0, 4, 12), (3, 1, 0)],
+    [(8, 2, 0), (6, 4, 6), (0, 4, 12), (3, 1, 0)],
 )
 def test_attendance_recovery_classes(attended, absent, expected):
     assert attendance_recovery_classes(attended, absent) == expected
@@ -29,10 +29,10 @@ def test_attendance_risk_excludes_safe_and_empty_subjects():
     assert attendance_risk(8, 2, scope="subject", subject_code="CS101") is None
     assert attendance_risk(0, 0, scope="subject", subject_code="CS102") is None
     risk = attendance_risk(6, 4, scope="subject", subject_code="CS103")
-    assert risk["severity"] == "warning"
-    assert risk["additional_classes_needed"] == 2
+    assert risk["severity"] == "critical"
+    assert risk["additional_classes_needed"] == 6
     assert risk["attendance_percentage"] == Decimal("60.00")
-    assert risk["severity"] == "warning"
+    assert risk["severity"] == "critical"
 
 
 def test_attendance_risk_critical_under_sixty_five_percent():
