@@ -15,7 +15,7 @@ from app.schemas.academic_staff import (
 from app.services.academic_staff import (
     AcademicStaffConflict, AcademicStaffNotFound, assign_department_head,
     assign_faculty_to_section, create_faculty_profile, end_department_head_assignment,
-    list_faculty_assignments, list_faculty_profiles,
+    get_department_head, list_faculty_assignments, list_faculty_profiles,
 )
 
 router = APIRouter(prefix="/institutions/{institution_id}", tags=["academic-staff"])
@@ -119,5 +119,18 @@ async def end_department_head(
 ):
     try:
         return await end_department_head_assignment(session, institution_id, department_id)
+    except AcademicStaffNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/departments/{department_id}/head", response_model=DepartmentHeadRead | None)
+async def get_department_head_route(
+    institution_id: UUID,
+    department_id: UUID,
+    _membership: InstitutionMembership = Depends(require_institution_role(*ASSIGNMENT_ROLES)),
+    session: AsyncSession = Depends(get_db_session),
+):
+    try:
+        return await get_department_head(session, institution_id, department_id)
     except AcademicStaffNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
