@@ -1,5 +1,5 @@
 """Role-aware institution staff dashboard response contracts."""
-from pydantic import BaseModel
+from datetime import time\n\nfrom pydantic import BaseModel, Field
 
 
 class DashboardMetric(BaseModel):
@@ -15,7 +15,7 @@ class DashboardDepartment(BaseModel):
     code: str
 
 
-class StaffDashboardResponse(BaseModel):
+class DashboardTimetableSlot(BaseModel):\n    day_of_week: int\n    period_number: int\n    starts_at: time\n    ends_at: time\n    room_name: str | None\n    subject_code: str\n    subject_name: str\n    section_name: str\n\n\nclass StaffDashboardResponse(BaseModel):
     institution_id: str
     institution_name: str
     role: str
