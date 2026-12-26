@@ -145,3 +145,33 @@ def test_hod_department_intelligence_allows_unknown_capacity_utilization():
     )
 
     assert dashboard.department_insights[0].capacity_utilization_percent is None
+
+
+
+def test_faculty_subject_intelligence_validates_session_and_attendance_breakdown():
+    dashboard = StaffDashboardResponse(
+        institution_id="11111111-1111-4111-8111-111111111111",
+        institution_name="MEDHOS Demo University",
+        role="faculty",
+        scope_label="My teaching responsibilities",
+        metrics=[],
+        departments=[],
+        faculty_subject_insights=[{
+            "subject_code": "CS401",
+            "subject_name": "Compiler Design",
+            "section_name": "CSE-C",
+            "sessions_total": 12,
+            "sessions_locked": 10,
+            "sessions_draft": 2,
+            "records_marked": 620,
+            "present": 560,
+            "absent": 40,
+            "late": 12,
+            "excused": 8,
+        }],
+    )
+
+    insight = dashboard.faculty_subject_insights[0]
+    assert insight.subject_code == "CS401"
+    assert insight.sessions_locked + insight.sessions_draft == insight.sessions_total
+    assert insight.present + insight.absent + insight.late + insight.excused == insight.records_marked
