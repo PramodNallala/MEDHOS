@@ -1,7 +1,7 @@
 """Global, branch-aware adaptive learning and practice models."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, JSON,
@@ -222,7 +222,7 @@ class WeeklyLeaderboardSnapshot(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "weekly_leaderboard_snapshots"
     __table_args__ = (UniqueConstraint("week_start", "scope_key", name="uq_leaderboard_week_scope"),)
 
-    week_start: Mapped[datetime] = mapped_column(Date, nullable=False)
+    week_start: Mapped[date] = mapped_column(Date, nullable=False)
     scope_key: Mapped[str] = mapped_column(String(80), nullable=False, default="global")
     generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
