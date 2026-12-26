@@ -6,6 +6,10 @@ from fastapi import HTTPException
 from sqlalchemy import and_, case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.learning.academic_intelligence import (
+    DEFAULT_ATTENDANCE_THRESHOLD, attendance_risk, build_improvement_recommendations,
+    performance_summary,
+)
 from app.models.academics import (
     AcademicYear, Department, Program, Section, Semester, StudentEnrollment,
     StudentProfile,
@@ -240,6 +244,31 @@ async def get_student_dashboard(
         for amount, currency, method, status, paid_at, receipt in payment_rows.all()
     ]
 
+    attendance_alerts = []
+    overall_alert = attendance_risk(
+        present + late, absent, scope="overall",
+        threshold=DEFAULT_ATTENDANCE_THRESHOLD,
+    )
+    if overall_alert:
+        attendance_alerts.append(overall_alert)
+    for subject in subject_attendance:
+        alert = attendance_risk(
+            subject["present"] + subject["late"],
+            subject["absent"],
+            scope="subject",
+            subject_code=subject["subject_code"],
+            threshold=DEFAULT_ATTENDANCE_THRESHOLD,
+        )
+        if alert:
+            attendance_alerts.append(alert)
+
+    academic_performance = performance_summary(
+        [result["percentage"] for result in published_results]
+    )
+    improvement_recommendations = build_improvement_recommendations(
+        attendance_alerts, academic_performance
+    )
+
     currencies = set(outstanding_by_currency)
     if len(currencies) > 1:
         # Do not silently add unlike currencies together.
@@ -268,4 +297,8 @@ async def get_student_dashboard(
         "recent_payments": recent_payments,
         "outstanding_balance": outstanding_balance,
         "currency": display_currency,
+        "attendance_threshold_percentage": DEFAULT_ATTENDANCE_THRESHOLD,
+        "attendance_alerts": attendance_alerts,
+        "performance_summary": academic_performance,
+        "improvement_recommendations": improvement_recommendations,
     }
