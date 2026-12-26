@@ -121,8 +121,16 @@ async def submit_attendance_roster(
         raise AttendanceNotFound("Attendance session not found for your faculty account")
     if attendance.status != "draft":
         raise AttendanceConflict("This attendance session is already locked and cannot be edited")
+    section_year_id = await session.scalar(
+        select(Semester.academic_year_id)
+        .join(Section, Section.semester_id == Semester.id)
+        .where(Section.id == attendance.section_id)
+    )
+    if section_year_id is None:
+        raise AttendanceConflict("The attendance section has no academic-year mapping")
     expected_ids = set((await session.scalars(select(StudentEnrollment.id).where(
         StudentEnrollment.institution_id == institution_id,
+        StudentEnrollment.academic_year_id == section_year_id,
         StudentEnrollment.section_id == attendance.section_id,
         StudentEnrollment.enrollment_status == "active",
     ))).all())
