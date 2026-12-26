@@ -3,7 +3,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import case, func, select
+from sqlalchemy import and_, case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.academics import (
@@ -52,8 +52,17 @@ async def _get_enrollment_context(
         .join(Department, Department.id == Program.department_id)
         .join(AcademicYear, AcademicYear.id == StudentEnrollment.academic_year_id)
         .outerjoin(Section, Section.id == StudentEnrollment.section_id)
-        .outerjoin(Semester, Semester.id == Section.semester_id)
+        .outerjoin(
+            Semester,
+            and_(
+                Semester.id == Section.semester_id,
+                Semester.program_id == Program.id,
+                Semester.academic_year_id == StudentEnrollment.academic_year_id,
+            ),
+        )
         .where(
+            Department.institution_id == institution_id,
+            AcademicYear.institution_id == institution_id,
             User.id == user_id,
             StudentEnrollment.institution_id == institution_id,
             StudentEnrollment.enrollment_status == "active",
@@ -86,6 +95,7 @@ async def get_student_dashboard(
         .where(
             AttendanceRecord.student_enrollment_id == enrollment_id,
             AttendanceSession.institution_id == institution_id,
+            AttendanceSession.section_id == enrollment.section_id,
             AttendanceSession.status == "locked",
         )
         .group_by(AttendanceRecord.status)
@@ -117,6 +127,8 @@ async def get_student_dashboard(
         .where(
             AttendanceRecord.student_enrollment_id == enrollment_id,
             AttendanceSession.institution_id == institution_id,
+            AttendanceSession.section_id == enrollment.section_id,
+            Subject.institution_id == institution_id,
             AttendanceSession.status == "locked",
         )
         .group_by(Subject.code, Subject.name)
@@ -154,6 +166,8 @@ async def get_student_dashboard(
             ExaminationResult.student_enrollment_id == enrollment_id,
             ExaminationResult.published.is_(True),
             Examination.institution_id == institution_id,
+            Examination.section_id == enrollment.section_id,
+            Subject.institution_id == institution_id,
         )
         .order_by(Examination.exam_date.desc())
         .limit(20)
