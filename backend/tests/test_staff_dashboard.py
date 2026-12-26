@@ -91,3 +91,57 @@ def test_chairman_portfolio_metrics_reframe_only_real_institution_aggregates():
     assert [metric["value"] for metric in result] == [4, 860, 42, 7, 18, 1200]
     assert result[0]["label"] == "Institution portfolio"
     assert all(metric["description"] != "raw" for metric in result)
+
+
+
+def test_hod_department_intelligence_exposes_capacity_and_scope_counts():
+    dashboard = StaffDashboardResponse(
+        institution_id="11111111-1111-4111-8111-111111111111",
+        institution_name="MEDHOS Demo University",
+        role="hod",
+        scope_label="My department(s)",
+        metrics=[],
+        departments=[],
+        department_insights=[{
+            "department_id": "22222222-2222-4222-8222-222222222222",
+            "department_name": "Computer Science",
+            "department_code": "CSE",
+            "programs": 2,
+            "sections": 8,
+            "faculty": 18,
+            "active_students": 320,
+            "seat_capacity": 400,
+            "occupied_seats": 310,
+            "capacity_utilization_percent": 77.5,
+        }],
+    )
+
+    insight = dashboard.department_insights[0]
+    assert insight.department_code == "CSE"
+    assert insight.active_students == 320
+    assert insight.capacity_utilization_percent == 77.5
+
+
+def test_hod_department_intelligence_allows_unknown_capacity_utilization():
+    dashboard = StaffDashboardResponse(
+        institution_id="11111111-1111-4111-8111-111111111111",
+        institution_name="MEDHOS Demo University",
+        role="hod",
+        scope_label="My department(s)",
+        metrics=[],
+        departments=[],
+        department_insights=[{
+            "department_id": "22222222-2222-4222-8222-222222222222",
+            "department_name": "Computer Science",
+            "department_code": "CSE",
+            "programs": 1,
+            "sections": 2,
+            "faculty": 0,
+            "active_students": 0,
+            "seat_capacity": 0,
+            "occupied_seats": 0,
+            "capacity_utilization_percent": None,
+        }],
+    )
+
+    assert dashboard.department_insights[0].capacity_utilization_percent is None
