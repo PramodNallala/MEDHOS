@@ -1,4 +1,6 @@
 """Institution onboarding and public directory contracts."""
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, HttpUrl, field_validator
 
 
@@ -49,3 +51,24 @@ class InstitutionDirectoryResponse(BaseModel):
     items: list[InstitutionDirectoryItem]
     limit: int
     offset: int
+
+
+class InstitutionReviewRequest(BaseModel):
+    decision: Literal["approve", "reject"]
+    reason: str = Field(min_length=5, max_length=1000)
+
+    @field_validator("reason")
+    @classmethod
+    def normalize_reason(cls, value: str) -> str:
+        cleaned = " ".join(value.split())
+        if len(cleaned) < 5:
+            raise ValueError("A review reason of at least five characters is required")
+        return cleaned
+
+
+class InstitutionReviewResponse(BaseModel):
+    id: str
+    name: str
+    status: str
+    owner_membership_status: str
+    message: str
