@@ -26,6 +26,15 @@ class StaffInvitationCreate(BaseModel):
         return role
 
 
+class PlatformChairmanInvitationCreate(BaseModel):
+    email: EmailStr
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: EmailStr) -> str:
+        return str(value).strip().lower()
+
+
 class StaffInvitationRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID
