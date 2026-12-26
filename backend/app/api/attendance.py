@@ -11,11 +11,12 @@ from app.models.membership import InstitutionMembership
 from app.models.user import User
 from app.schemas.attendance import (
     AttendanceSessionCreate, AttendanceSessionRead, AttendanceSubmission,
-    AttendanceSubmissionResult,
+    AttendanceSubmissionResult, TeachingAssignmentRead, AttendanceRosterStudent,
 )
 from app.services.attendance import (
     AttendanceConflict, AttendanceNotFound, create_attendance_session,
     list_my_attendance_sessions, submit_attendance_roster,
+    list_my_teaching_assignments, get_assigned_section_roster,
 )
 
 router = APIRouter(prefix="/institutions/{institution_id}/attendance", tags=["attendance"])
