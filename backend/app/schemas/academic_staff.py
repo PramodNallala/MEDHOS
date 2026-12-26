@@ -1,5 +1,5 @@
 """Faculty directory, teaching assignments and department leadership contracts."""
-from datetime import date, datetime
+from datetime import date
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -52,6 +52,32 @@ class FacultyAssignmentRead(BaseModel):
     section_id: UUID
     academic_year_id: UUID
     assignment_role: str
+
+
+class SectionMentorCreate(BaseModel):
+    faculty_profile_id: UUID
+    academic_year_id: UUID
+    assignment_role: str = "mentor"
+    starts_on: date
+
+    @field_validator("assignment_role")
+    @classmethod
+    def validate_assignment_role(cls, value: str) -> str:
+        role = value.strip().lower()
+        if role not in {"mentor", "class_in_charge"}:
+            raise ValueError("Role must be mentor or class_in_charge")
+        return role
+
+
+class SectionMentorRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    section_id: UUID
+    faculty_profile_id: UUID
+    academic_year_id: UUID
+    assignment_role: str
+    starts_on: date
+    ends_on: date | None
 
 
 class DepartmentHeadCreate(BaseModel):
