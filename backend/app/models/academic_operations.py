@@ -1,5 +1,5 @@
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 
 from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, Time, UniqueConstraint, func, Index, text
@@ -177,7 +177,7 @@ class TimetableSlot(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     faculty_profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("faculty_profiles.id", ondelete="RESTRICT"), nullable=False, index=True)
     day_of_week: Mapped[int] = mapped_column(Integer, nullable=False)
     period_number: Mapped[int] = mapped_column(Integer, nullable=False)
-    starts_at: Mapped[object] = mapped_column(Time, nullable=False)
-    ends_at: Mapped[object] = mapped_column(Time, nullable=False)
+    starts_at: Mapped[time] = mapped_column(Time, nullable=False)
+    ends_at: Mapped[time] = mapped_column(Time, nullable=False)
     room_name: Mapped[str | None] = mapped_column(String(80))
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="scheduled")
