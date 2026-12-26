@@ -357,3 +357,17 @@ td > strong small { color: #748098; font-size: 8px; font-weight: 400; }
 .role-chairman .role-workspace-nav a span { color:#f0c37b; }
 .role-workspace [id] { scroll-margin-top:22px; }
 @media(max-width:640px) { .role-workspace-nav { display:grid; grid-template-columns:1fr; }.role-workspace-nav a { min-height:42px; } }
+
+/* Executive role workspaces: institution-scoped, live-data leadership briefs */
+.staff-leadership-brief { padding: 22px; margin: 0 0 18px; border: 1px solid var(--line); border-radius: 13px; background: linear-gradient(125deg, rgba(25,34,53,.96), rgba(15,21,34,.98)); }
+.staff-leadership-copy { max-width: 820px; }
+.staff-leadership-copy h3 { margin: 8px 0; color: #edf0fa; font: 700 19px Manrope; letter-spacing: -.35px; }
+.staff-leadership-copy p { margin: 0; color: #929db2; font-size: 11px; line-height: 1.8; }
+.staff-leadership-facts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin-top: 20px; }
+.staff-leadership-facts article { min-width: 0; padding: 13px; border: 1px solid var(--line); border-radius: 8px; background: rgba(8,12,22,.36); }
+.staff-leadership-facts span { display: block; color: #7e8aa2; font-size: 8px; font-weight: 700; letter-spacing: 1.2px; }
+.staff-leadership-facts strong { display: block; overflow-wrap: anywhere; margin-top: 8px; color: #e4e8f3; font: 700 13px Manrope; }
+.staff-leadership-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 15px; }
+.leadership-principal { border-top: 2px solid #6daeff; }
+.leadership-chairman { border-top: 2px solid #d5b36f; }
+@media(max-width:700px) { .staff-leadership-facts { grid-template-columns: 1fr; } .staff-leadership-brief { padding: 16px; } }
