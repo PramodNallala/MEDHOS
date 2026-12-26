@@ -29,3 +29,18 @@ def test_faculty_assignment_role_is_limited_to_supported_values():
             academic_year_id="44444444-4444-4444-8444-444444444444",
             assignment_role="chairman",
         )
+
+
+def test_section_mentor_roles_are_restricted():
+    import pytest
+    from pydantic import ValidationError
+    from app.schemas.academic_staff import SectionMentorCreate
+
+    base = {
+        "faculty_profile_id": "11111111-1111-4111-8111-111111111111",
+        "academic_year_id": "22222222-2222-4222-8222-222222222222",
+        "starts_on": "2026-07-01",
+    }
+    assert SectionMentorCreate(**base, assignment_role="CLASS_IN_CHARGE").assignment_role == "class_in_charge"
+    with pytest.raises(ValidationError):
+        SectionMentorCreate(**base, assignment_role="chairman")
