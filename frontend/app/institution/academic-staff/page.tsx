@@ -7,6 +7,7 @@ const API = process.env.NEXT_PUBLIC_MEDHOS_API_URL || "http://localhost:8000";
 type Access = { institution_id: string; institution_name: string; role: string };
 type Department = { id: string; name: string; code: string };
 type Subject = { id: string; program_id: string; code: string; name: string; credits: string; subject_type: string };
+type Program = { id: string; name: string; code: string };
 type AcademicYear = { id: string; name: string; starts_on: string; ends_on: string };
 type Section = { id: string; name: string; semester_id: string };
 type Faculty = { id: string; user_id: string; employee_number: string; designation: string | null; specialization: string | null; status: string };
@@ -17,7 +18,8 @@ export default function AcademicStaffPage() {
   const [email,setEmail]=useState(""); const [password,setPassword]=useState("");
   const [token,setToken]=useState(""); const [access,setAccess]=useState<Access[]>([]);
   const [institutionId,setInstitutionId]=useState(""); const [departments,setDepartments]=useState<Department[]>([]);
-  const [subjects,setSubjects]=useState<Subject[]>([]); const [academicYears,setAcademicYears]=useState<AcademicYear[]>([]); const [sections,setSections]=useState<Section[]>([]);
+  const [subjects,setSubjects]=useState<Subject[]>([]); const [programs,setPrograms]=useState<Program[]>([]); const [academicYears,setAcademicYears]=useState<AcademicYear[]>([]); const [sections,setSections]=useState<Section[]>([]);
+  const [newSubjectProgram,setNewSubjectProgram]=useState(""); const [newSubjectCode,setNewSubjectCode]=useState(""); const [newSubjectName,setNewSubjectName]=useState(""); const [newSubjectCredits,setNewSubjectCredits]=useState("3"); const [newSubjectType,setNewSubjectType]=useState("theory");
   const [assignmentFacultyId,setAssignmentFacultyId]=useState(""); const [assignmentSubjectId,setAssignmentSubjectId]=useState(""); const [assignmentSectionId,setAssignmentSectionId]=useState(""); const [assignmentYearId,setAssignmentYearId]=useState(""); const [assignmentRole,setAssignmentRole]=useState("subject_faculty");
   const [faculty,setFaculty]=useState<Faculty[]>([]); const [eligibleUsers,setEligibleUsers]=useState<EligibleUser[]>([]); const [heads,setHeads]=useState<Record<string,Head>>({});
   const [userId,setUserId]=useState(""); const [employeeNumber,setEmployeeNumber]=useState("");
@@ -31,7 +33,7 @@ export default function AcademicStaffPage() {
   }
   async function loadData(id:string,auth:string){
     const base=`${API}/api/v1/institutions/${id}`; const headers={Authorization:`Bearer ${auth}`};
-    const [d,f,u,s,y,sec]=await Promise.all([
+    const [d,f,u,s,y,sec,p]=await Promise.all([
       fetch(`${base}/academic-structure/departments`,{headers,cache:"no-store"}),
       fetch(`${base}/faculty`,{headers,cache:"no-store"}),
       fetch(`${base}/eligible-faculty-users`,{headers,cache:"no-store"}),
@@ -40,7 +42,7 @@ export default function AcademicStaffPage() {
       fetch(`${base}/academic-structure/sections`,{headers,cache:"no-store"}),
     ]);
     const dj=await d.json(); const fj=await f.json(); const uj=await u.json();
-    const sj=await s.json(); const yj=await y.json(); const secj=await sec.json();
+    const sj=await s.json(); const yj=await y.json(); const secj=await sec.json(); const pj=await p.json();
     if(!d.ok) throw new Error(dj.detail||"Could not load departments.");
     if(!f.ok) throw new Error(fj.detail||"Could not load faculty profiles.");
     if(!u.ok) throw new Error(uj.detail||"Could not load eligible faculty accounts.");
@@ -74,6 +76,14 @@ export default function AcademicStaffPage() {
     try{await request("faculty","POST",{user_id:userId.trim(),employee_number:employeeNumber,designation,specialization:specialization||null});await loadData(institutionId,token);setUserId("");setEmployeeNumber("");setSpecialization("");setNotice("Faculty profile created.");}
     catch(err){setError(err instanceof Error?err.message:"Could not create profile.");}finally{setBusy(false);}
   }
+  async function createSubject(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();setBusy(true);setError("");setNotice("");
+    try{
+      await fetch(`${API}/api/v1/institutions/${institutionId}/academic-structure/subjects`,{method:"POST",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify({program_id:newSubjectProgram,code:newSubjectCode,name:newSubjectName,credits:newSubjectCredits,subject_type:newSubjectType})}).then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||"Could not create subject.");return data;});
+      await loadData(institutionId,token);setNewSubjectCode("");setNewSubjectName("");setNotice("Subject added to the institution catalog.");
+    }catch(err){setError(err instanceof Error?err.message:"Could not create subject.");}
+    finally{setBusy(false);}
+  }
   async function assignFaculty(event:FormEvent<HTMLFormElement>){
     event.preventDefault();setBusy(true);setError("");setNotice("");
     try{
@@ -106,6 +116,15 @@ export default function AcademicStaffPage() {
         <div className="staff-invitation-list"><div className="staff-list-heading"><div><div className="setup-eyebrow">FACULTY DIRECTORY</div><h2>Registered faculty</h2></div><button className="setup-secondary" disabled={busy} onClick={()=>loadData(institutionId,token).catch(e=>setError(e.message))}>Refresh</button></div>
           {faculty.length?faculty.map(x=><article className="staff-invitation-row" key={x.id}><div><strong>{x.employee_number} · {x.designation||"Faculty"}</strong><span>Profile ID: {x.id} · User: {x.user_id}</span></div><small>{x.status}</small></article>):<p className="staff-empty">No faculty profiles created yet.</p>}
         </div>
+        <form className="setup-form staff-invite-form" onSubmit={createSubject}><div><div className="setup-eyebrow">ACADEMIC CATALOG</div><h2>Create a subject</h2><p>Build the institution's subject catalog before allocating teaching workload.</p></div>
+          <label>Program<select required value={newSubjectProgram} onChange={e=>setNewSubjectProgram(e.target.value)}><option value="">Select program</option>{programs.map(x=><option key={x.id} value={x.id}>{x.code} · {x.name}</option>)}</select></label>
+          <label>Subject code<input required minLength={2} maxLength={40} value={newSubjectCode} onChange={e=>setNewSubjectCode(e.target.value.toUpperCase())} placeholder="CS401"/></label>
+          <label>Subject name<input required minLength={2} maxLength={180} value={newSubjectName} onChange={e=>setNewSubjectName(e.target.value)} placeholder="Compiler Design"/></label>
+          <label>Credits<input type="number" min="0" max="99.9" step="0.1" required value={newSubjectCredits} onChange={e=>setNewSubjectCredits(e.target.value)}/></label>
+          <label>Subject type<select value={newSubjectType} onChange={e=>setNewSubjectType(e.target.value)}><option value="theory">Theory</option><option value="practical">Practical</option><option value="lab">Laboratory</option><option value="project">Project</option><option value="elective">Elective</option></select></label>
+          <button className="setup-primary" disabled={busy||!programs.length}>Add subject ↗</button>
+          <div className="staff-empty">{subjects.length} subjects currently registered in this institution.</div>
+        </form>
         <form className="setup-form staff-invite-form" onSubmit={assignFaculty}><div><div className="setup-eyebrow">TEACHING WORKLOAD</div><h2>Assign faculty to a subject & section</h2><p>Teaching assignments are institution-scoped and recorded against a specific academic year.</p></div>
           <label>Faculty<select required value={assignmentFacultyId} onChange={e=>setAssignmentFacultyId(e.target.value)}><option value="">Select faculty</option>{faculty.map(x=><option key={x.id} value={x.id}>{x.employee_number} · {x.designation||"Faculty"}</option>)}</select></label>
           <label>Subject<select required value={assignmentSubjectId} onChange={e=>setAssignmentSubjectId(e.target.value)}><option value="">Select subject</option>{subjects.map(x=><option key={x.id} value={x.id}>{x.code} · {x.name}</option>)}</select></label>
