@@ -252,3 +252,19 @@ td > strong small { color: #748098; font-size: 8px; font-weight: 400; }
 
 .staff-admin-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0; }
 .staff-admin-links a { display: inline-flex; align-items: center; text-decoration: none; }
+
+
+/* Live role dashboard */
+.staff-dashboard-heading { display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:28px 0 14px; }
+.staff-dashboard-heading h3,.staff-department-list h3 { margin:7px 0 5px;color:#e6e8f2;font:700 18px Manrope; }
+.staff-dashboard-heading p { color:#929bb0;font-size:10px;line-height:1.6; }
+.staff-metric { min-height:145px; }
+.staff-metric strong { margin:9px 0 3px;font:700 28px Manrope;color:#f0efff; }
+.staff-metric b { display:block;margin:0 0 7px;color:#c8c9dc;font-size:11px; }
+.staff-metric small { color:#8792aa;font-size:9px;line-height:1.5; }
+.staff-department-list { margin-top:24px;padding-top:18px;border-top:1px solid rgba(157,170,204,.14); }
+.staff-department-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px; }
+.staff-department-grid article { display:flex;justify-content:space-between;gap:10px;padding:12px;border:1px solid rgba(157,170,204,.14);border-radius:8px;background:rgba(7,11,20,.25); }
+.staff-department-grid strong { color:#dce0ed;font-size:10px; }
+.staff-department-grid span { color:#a69eff;font-size:9px; }
+@media(max-width:760px) { .staff-dashboard-heading { align-items:flex-start;flex-direction:column; }.staff-department-grid { grid-template-columns:1fr; } }
