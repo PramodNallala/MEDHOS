@@ -101,6 +101,20 @@ async def review_institution(
     return institution, membership
 
 
+async def list_pending_institutions(
+    session: AsyncSession, *, limit: int = 50, offset: int = 0
+) -> list[Institution]:
+    """Return only pending-review institutions for the platform review queue."""
+    statement = (
+        select(Institution)
+        .where(Institution.status == "pending_review")
+        .order_by(Institution.created_at.asc(), Institution.id.asc())
+        .limit(limit)
+        .offset(offset)
+    )
+    return list((await session.scalars(statement)).all())
+
+
 async def discover_active_institutions(
     session: AsyncSession, *, search: str | None, limit: int, offset: int
 ) -> list[Institution]:
