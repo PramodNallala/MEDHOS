@@ -122,6 +122,20 @@ export default function StaffPortalsPage() {
     finally { setBusy(false); }
   }
 
+  async function cancelAttendanceDraft() {
+    if(!selected || !activeAttendanceSession) return;
+    setBusy(true);setError("");setAttendanceNotice("");
+    try {
+      const response=await fetch(`${API}/api/v1/institutions/${selected.institution_id}/attendance/sessions/${activeAttendanceSession.id}/cancel`,{method:"POST",headers:{Authorization:`Bearer ${token}`}});
+      const result=await response.json();if(!response.ok)throw new Error(result.detail||"Could not cancel attendance draft.");
+      const sessionsResponse=await fetch(`${API}/api/v1/institutions/${selected.institution_id}/attendance/sessions`,{headers:{Authorization:`Bearer ${token}`},cache:"no-store"});
+      if(sessionsResponse.ok)setAttendanceSessions(await sessionsResponse.json());
+      setActiveAttendanceSession(null);setAttendanceRoster([]);setAttendanceStatuses({});
+      setAttendanceNotice("Draft session cancelled. No attendance records were written.");
+    } catch(err){setError(err instanceof Error?err.message:"Could not cancel attendance draft.");}
+    finally{setBusy(false);}
+  }
+
   async function submitAttendance() {
     if(!selected || !activeAttendanceSession) return;
     if(attendanceRoster.some(student=>!attendanceStatuses[student.student_enrollment_id])) {
@@ -174,6 +188,7 @@ export default function StaffPortalsPage() {
       {activePortal && selected && <div className="staff-workspace">
         <div className="staff-workspace-top"><div><div className="setup-eyebrow">{selected.institution_name.toUpperCase()}</div><h2>{portal.label} Workspace</h2><p>{portal.description}</p></div><button className="setup-secondary" onClick={signOut}>Sign out</button></div>
         <div className="staff-welcome"><span className="staff-welcome-icon">✦</span><div><strong>Welcome to MEDHOS, {portal.label}.</strong><span>Your identity and {role.toUpperCase()} access were verified against this institution's active membership.</span></div></div>
+        {error && <div className="setup-alert error" role="alert">{error}</div>}
         {(role === "chairman" || role === "principal") && <div className="staff-admin-links">
           <a className="setup-secondary" href="/institution/staff">Staff invitations & access ↗</a>
           <a className="setup-secondary" href="/institution/academic-staff">Faculty & HOD management ↗</a>
@@ -194,7 +209,7 @@ export default function StaffPortalsPage() {
             </form> : <div className="staff-attendance-roster"><div className="staff-attendance-session"><strong>{activeAttendanceSession.session_date} · Period {activeAttendanceSession.period_number}</strong><span>{attendanceRoster.length} active students · Draft session</span></div>
               {attendanceRoster.map(student=><label className="staff-attendance-student" key={student.student_enrollment_id}><span><strong>{student.full_name}</strong><small>{student.student_number}</small></span><select required value={attendanceStatuses[student.student_enrollment_id]||""} onChange={e=>setAttendanceStatuses(current=>({...current,[student.student_enrollment_id]:e.target.value}))}><option value="">Choose status</option><option value="present">Present</option><option value="absent">Absent</option><option value="late">Late</option><option value="excused">Excused</option></select></label>)}
               <button className="setup-primary" disabled={busy||attendanceRoster.some(student=>!attendanceStatuses[student.student_enrollment_id])} onClick={submitAttendance}>{busy?"Saving attendance…":"Submit & lock attendance ↗"}</button>
-              <button className="setup-secondary" disabled={busy} onClick={()=>{setActiveAttendanceSession(null);setAttendanceRoster([]);setAttendanceStatuses({});}}>Discard draft</button>
+              <button className="setup-secondary" disabled={busy} onClick={cancelAttendanceDraft}>Cancel draft</button>
             </div>}
             {attendanceNotice && <div className="setup-alert" role="status">{attendanceNotice}</div>}
             <div className="staff-attendance-history"><h4>My attendance sessions</h4>{attendanceSessions.length?attendanceSessions.slice(0,8).map(item=><article key={item.id}><span>{item.session_date} · Period {item.period_number}</span><strong>{item.status.toUpperCase()}</strong></article>):<p>No attendance sessions recorded yet.</p>}</div>
