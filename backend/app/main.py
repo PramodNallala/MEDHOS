@@ -1,6 +1,12 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.auth import router as auth_router
+from app.core.config import settings
+
+if settings.app_env == "production" and settings.secret_key == "medhos-development-secret-change-before-production":
+    raise RuntimeError("Set a unique MEDHOS secret key before production deployment")
+
 app = FastAPI(
     title="MEDHOS API",
     description="API for the MEDHOS AI-Native University Operating System.",
@@ -15,6 +21,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(auth_router, prefix=settings.api_v1_prefix)
 
 
 @app.get("/", tags=["system"])
