@@ -297,10 +297,10 @@ export default function StaffPortalsPage({ initialRole = "faculty", showRoleChoo
             </div>
           </section>}
 
-          {role === "principal" && <section className="principal-academic-intelligence" aria-label="Institution academic performance intelligence">
-            <div className="setup-eyebrow">ACADEMIC PERFORMANCE INTELLIGENCE</div>
-            <h3>Department examination & results overview</h3>
-            <p>Performance averages use published student results only. Unpublished marks are excluded. No pass-rate is inferred without an institution-defined grading threshold.</p>
+          {(role === "principal" || role === "chairman") && <section className={`principal-academic-intelligence ${role === "chairman" ? "chairman-academic-intelligence" : ""}`} aria-label="Institution academic performance intelligence">
+            <div className="setup-eyebrow">{role === "chairman" ? "STRATEGIC ACADEMIC PORTFOLIO" : "ACADEMIC PERFORMANCE INTELLIGENCE"}</div>
+            <h3>{role === "chairman" ? "Portfolio-wide academic outcomes" : "Department examination & results overview"}</h3>
+            <p>{role === "chairman" ? "Review published academic outcomes across this institution portfolio. Unpublished marks are excluded; cross-institution comparisons remain unavailable until governed multi-institution reporting is enabled." : "Performance averages use published student results only. Unpublished marks are excluded. No pass-rate is inferred without an institution-defined grading threshold."}</p>
             {dashboard.principal_academic_insights.length ? <div className="principal-academic-grid">
               {dashboard.principal_academic_insights.map(item => <article className="principal-academic-card" key={item.department_id}>
                 <div className="principal-academic-title"><strong>{item.department_name}</strong><span>{item.department_code}</span></div>
