@@ -77,13 +77,23 @@ The audit service exposes `record_audit_event(...)` for institutional operations
 
 The audit table is not yet database-enforced append-only, and not every business operation is automatically audited. Production hardening still requires restricted database privileges, tamper-evident retention/export, and audited integration across fees, attendance, examinations, membership and account administration.
 
+## Student academic dashboard
+
+The authenticated self-service endpoint is:
+
+`GET /api/v1/students/me/dashboard?institution_id=<institution-uuid>`
+
+It returns the signed-in user's active student enrollment context, attendance totals and subject-wise attendance, published examination results, fee invoices, recent payments/receipts, and outstanding fee balance. The service resolves the student profile from the authenticated user; clients cannot pass another student's ID. Every academic/finance query is scoped to that student's enrollment and the requested institution. Attendance includes only locked sessions; late is counted as attended and excused sessions are excluded from the percentage denominator. Unpublished results and draft/void/cancelled invoices are not exposed.
+
+If a user has no active enrollment for the institution, the endpoint returns 404. Multiple active enrollments for the same user/institution return 409 until institution data is corrected. If outstanding invoices contain more than one currency, the aggregate amount is set to zero and currency is reported as `MULTI` rather than adding unlike currencies.
+
 ## Run tests
 
 ```bash
 pytest
 ```
 
-The test suite includes unit tests for password hashing, token validation, learning recommendations, assessments and starter curriculum integrity. Tests have been authored but must be executed in a configured local/test environment.
+The test suite includes unit tests for password hashing, token validation, learning recommendations, assessments, starter curriculum integrity and dashboard attendance calculations. Tests have been authored but must be executed in a configured local/test environment.
 
 ## Initial schema
 
