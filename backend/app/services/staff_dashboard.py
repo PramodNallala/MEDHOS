@@ -67,7 +67,7 @@ async def get_staff_dashboard(
             select(
                 TimetableSlot.day_of_week, TimetableSlot.period_number,
                 TimetableSlot.starts_at, TimetableSlot.ends_at, TimetableSlot.room_name,
-                Subject.code, Subject.name, Section.name,
+                Subject.code.label("subject_code"), Subject.name.label("subject_name"), Section.name.label("section_name"),
             )
             .join(Subject, Subject.id == TimetableSlot.subject_id)
             .join(Section, Section.id == TimetableSlot.section_id)
