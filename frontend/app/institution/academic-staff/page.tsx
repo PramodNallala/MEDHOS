@@ -1,0 +1,91 @@
+"use client";
+
+import { useState } from "react";
+import type { FormEvent } from "react";
+
+const API = process.env.NEXT_PUBLIC_MEDHOS_API_URL || "http://localhost:8000";
+type Access = { institution_id: string; institution_name: string; role: string };
+type Department = { id: string; name: string; code: string };
+type Faculty = { id: string; user_id: string; employee_number: string; designation: string | null; specialization: string | null; status: string };
+type Head = { id: string; department_id: string; faculty_profile_id: string; starts_on: string; ends_on: string | null } | null;
+
+export default function AcademicStaffPage() {
+  const [email,setEmail]=useState(""); const [password,setPassword]=useState("");
+  const [token,setToken]=useState(""); const [access,setAccess]=useState<Access[]>([]);
+  const [institutionId,setInstitutionId]=useState(""); const [departments,setDepartments]=useState<Department[]>([]);
+  const [faculty,setFaculty]=useState<Faculty[]>([]); const [heads,setHeads]=useState<Record<string,Head>>({});
+  const [userId,setUserId]=useState(""); const [employeeNumber,setEmployeeNumber]=useState("");
+  const [designation,setDesignation]=useState("Assistant Professor"); const [specialization,setSpecialization]=useState("");
+  const [departmentId,setDepartmentId]=useState(""); const [hodProfileId,setHodProfileId]=useState(""); const [startsOn,setStartsOn]=useState(new Date().toISOString().slice(0,10));
+  const [busy,setBusy]=useState(false); const [error,setError]=useState(""); const [notice,setNotice]=useState("");
+
+  async function request(path:string,method="GET",body?:unknown){
+    const response=await fetch(`${API}/api/v1/institutions/${institutionId}/${path}`,{method,headers:{Authorization:`Bearer ${token}`,...(body?{"Content-Type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:"no-store"});
+    const data=await response.json().catch(()=>({})); if(!response.ok) throw new Error(data.detail||"Request failed."); return data;
+  }
+  async function loadData(id:string,auth:string){
+    const base=`${API}/api/v1/institutions/${id}`; const headers={Authorization:`Bearer ${auth}`};
+    const [d,f]=await Promise.all([
+      fetch(`${base}/academic-structure/departments`,{headers,cache:"no-store"}),
+      fetch(`${base}/faculty`,{headers,cache:"no-store"}),
+    ]);
+    const dj=await d.json(); const fj=await f.json();
+    if(!d.ok) throw new Error(dj.detail||"Could not load departments.");
+    if(!f.ok) throw new Error(fj.detail||"Could not load faculty profiles.");
+    setDepartments(dj);setFaculty(fj);
+    const headRows=await Promise.all(dj.map(async (dep:Department)=>{
+      const response=await fetch(`${base}/departments/${dep.id}/head`,{headers,cache:"no-store"});
+      if(!response.ok) return [dep.id,null] as const;
+      return [dep.id,await response.json()] as const;
+    }));
+    setHeads(Object.fromEntries(headRows));
+  }
+  async function signIn(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();setBusy(true);setError("");setNotice("");
+    try{
+      const response=await fetch(`${API}/api/v1/auth/login`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});
+      const auth=await response.json();if(!response.ok)throw new Error(auth.detail||"Sign-in failed.");
+      const ar=await fetch(`${API}/api/v1/auth/me/access`,{headers:{Authorization:`Bearer ${auth.access_token}`},cache:"no-store"});
+      const ad=await ar.json();if(!ar.ok)throw new Error(ad.detail||"Could not verify institution access.");
+      const allowed=(ad.items||[]).filter((x:Access)=>["chairman","principal","institution_admin"].includes(x.role));
+      if(!allowed.length)throw new Error("Only a Chairman, Principal or institution administrator can manage faculty and HOD assignments.");
+      setToken(auth.access_token);setAccess(allowed);setInstitutionId(allowed[0].institution_id);
+      await loadData(allowed[0].institution_id,auth.access_token);setNotice("Institution permissions verified. Faculty and department records loaded.");
+    }catch(err){setError(err instanceof Error?err.message:"Unable to connect.");setToken("");setAccess([]);}
+    finally{setBusy(false);}
+  }
+  async function createFaculty(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();setBusy(true);setError("");setNotice("");
+    try{await request("faculty","POST",{user_id:userId.trim(),employee_number:employeeNumber,designation,specialization:specialization||null});await loadData(institutionId,token);setUserId("");setEmployeeNumber("");setSpecialization("");setNotice("Faculty profile created.");}
+    catch(err){setError(err instanceof Error?err.message:"Could not create profile.");}finally{setBusy(false);}
+  }
+  async function assignHead(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();setBusy(true);setError("");setNotice("");
+    try{await request(`departments/${departmentId}/head`,"POST",{faculty_profile_id:hodProfileId,starts_on:startsOn});await loadData(institutionId,token);setNotice("HOD assigned to the department.");}
+    catch(err){setError(err instanceof Error?err.message:"Could not assign HOD.");}finally{setBusy(false);}
+  }
+  async function endHead(id:string){
+    setBusy(true);setError("");setNotice("");
+    try{await request(`departments/${id}/head/end`,"POST");await loadData(institutionId,token);setNotice("HOD assignment ended. Previous assignment history is preserved.");}
+    catch(err){setError(err instanceof Error?err.message:"Could not end assignment.");}finally{setBusy(false);}
+  }
+  const currentAccess=access.find(x=>x.institution_id===institutionId);
+  return <main className="setup-shell">
+    <header className="setup-header"><a className="setup-brand" href="/"><span className="setup-mark">M</span><span><strong>MEDHOS</strong><small>ACADEMIC STAFF INTELLIGENCE</small></span></a><div className="setup-slogan">People | Process | AI | Campuses — A Brighter Tomorrow</div></header>
+    <section className="setup-hero"><div className="setup-eyebrow">404 ENGINEERS · FACULTY & DEPARTMENT MANAGEMENT</div><h1>Shape your academic<br/><span>leadership team.</span></h1><p>Create faculty profiles, map them to verified institution identities, and assign HOD leadership to departments with a traceable assignment history.</p></section>
+    <section className="setup-card staff-admin-card">
+      {error&&<div className="setup-alert error" role="alert">{error}</div>}{notice&&<div className="setup-alert" role="status">{notice}</div>}
+      {!token?<form className="setup-form" onSubmit={signIn}><div><div className="setup-eyebrow">SECURE ADMIN ACCESS</div><h2>Sign in to academic staff management</h2><p>Use your approved Chairman, Principal or institution administrator account.</p></div><label>Work email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<input type="password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="setup-primary" disabled={busy}>{busy?"Verifying…":"Open academic staff workspace ↗"}</button></form>:<>
+        <div className="staff-workspace-top"><div><div className="setup-eyebrow">VERIFIED INSTITUTION</div><h2>{currentAccess?.institution_name}</h2><p>Access role: {currentAccess?.role}</p></div><button className="setup-secondary" onClick={()=>{setToken("");setPassword("");setAccess([]);}}>Sign out</button></div>
+        {access.length>1&&<label className="staff-institution-select">Institution<select value={institutionId} onChange={async e=>{setInstitutionId(e.target.value);setBusy(true);try{await loadData(e.target.value,token);}catch(err){setError(err instanceof Error?err.message:"Load failed.");}finally{setBusy(false);}}}>{access.map(x=><option key={x.institution_id} value={x.institution_id}>{x.institution_name} · {x.role}</option>)}</select></label>}
+        <form className="setup-form staff-invite-form" onSubmit={createFaculty}><div><div className="setup-eyebrow">FACULTY DIRECTORY</div><h2>Create a faculty profile</h2><p>First invite the person through Staff Management and have them accept. Then enter their global MEDHOS user ID below to create the institution-specific faculty record.</p></div><label>MEDHOS user ID<input required value={userId} onChange={e=>setUserId(e.target.value)} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"/></label><label>Employee number<input required value={employeeNumber} onChange={e=>setEmployeeNumber(e.target.value.toUpperCase())} placeholder="FAC-001"/></label><label>Designation<input value={designation} onChange={e=>setDesignation(e.target.value)}/></label><label>Specialization<input value={specialization} onChange={e=>setSpecialization(e.target.value)} placeholder="Artificial Intelligence"/></label><button className="setup-primary" disabled={busy}>Create faculty profile ↗</button></form>
+        <div className="staff-invitation-list"><div className="staff-list-heading"><div><div className="setup-eyebrow">FACULTY DIRECTORY</div><h2>Registered faculty</h2></div><button className="setup-secondary" disabled={busy} onClick={()=>loadData(institutionId,token).catch(e=>setError(e.message))}>Refresh</button></div>
+          {faculty.length?faculty.map(x=><article className="staff-invitation-row" key={x.id}><div><strong>{x.employee_number} · {x.designation||"Faculty"}</strong><span>Profile ID: {x.id} · User: {x.user_id}</span></div><small>{x.status}</small></article>):<p className="staff-empty">No faculty profiles created yet.</p>}
+        </div>
+        <form className="setup-form staff-invite-form" onSubmit={assignHead}><div><div className="setup-eyebrow">DEPARTMENT LEADERSHIP</div><h2>Assign a Head of Department</h2><p>Only an active HOD membership with a faculty profile in this institution can be assigned. One active HOD is allowed per department.</p></div><label>Department<select required value={departmentId} onChange={e=>setDepartmentId(e.target.value)}><option value="">Select department</option>{departments.map(x=><option key={x.id} value={x.id}>{x.code} · {x.name}</option>)}</select></label><label>HOD faculty profile<select required value={hodProfileId} onChange={e=>setHodProfileId(e.target.value)}><option value="">Select HOD profile</option>{faculty.map(x=><option key={x.id} value={x.id}>{x.employee_number} · {x.designation||"Faculty"}</option>)}</select></label><label>Assignment start date<input type="date" required value={startsOn} onChange={e=>setStartsOn(e.target.value)}/></label><button className="setup-primary" disabled={busy||!departments.length||!faculty.length}>Assign HOD ↗</button></form>
+        <div className="staff-invitation-list"><div className="staff-list-heading"><div><div className="setup-eyebrow">CURRENT LEADERSHIP</div><h2>Department HOD assignments</h2></div></div>{departments.map(dep=>{const head=heads[dep.id];const profile=faculty.find(x=>x.id===head?.faculty_profile_id);return <article className="staff-invitation-row" key={dep.id}><div><strong>{dep.code} · {dep.name}</strong><span>{profile?profile.employee_number+" · "+(profile.designation||"HOD"):"No active HOD assigned"}</span></div>{head&&<div className="staff-invitation-actions"><small>Since {head.starts_on}</small><button className="setup-secondary" disabled={busy} onClick={()=>endHead(dep.id)}>End assignment</button></div>}</article>})}</div>
+      </>}
+    </section>
+    <footer className="setup-footer"><span>MEDHOS · VERSION 0.1.00 · 404 ENGINEERS</span><span>FAST · RELIABLE · EFFICIENT · SECURE · UNIQUE</span></footer>
+  </main>;
+}
