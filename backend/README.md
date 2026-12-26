@@ -211,4 +211,4 @@ Authenticated staff can load GET /api/v1/institutions/{institution_id}/staff/me/
 - HODs receive aggregate counts only for departments where their own faculty profile has an active department-head assignment.
 - Principals and chairmen receive institution-wide department, program, section, faculty, student, timetable and attendance-session counts.
 
-The staff portal at /portals now loads these live aggregates after membership verification. The figures are operational summaries, not yet full analytics: attendance percentages, published-result trends, finance reporting, approval queues and JARVIS-generated insights are planned for later milestones.
+The staff portal at /portals now loads these live aggregates after membership verification. Faculty dashboards also include the signed-in faculty member's scheduled weekly classes, with subject, section, period and room. The figures are operational summaries, not yet full analytics: attendance percentages, published-result trends, finance reporting, approval queues and JARVIS-generated insights are planned for later milestones.
