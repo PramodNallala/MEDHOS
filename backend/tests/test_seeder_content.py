@@ -1,8 +1,6 @@
-from uuid import uuid4
 from types import SimpleNamespace
 from decimal import Decimal
 
-import pytest
 
 from app.learning.assessment import grade_single_choice_quiz
 from app.learning.content_pack import STARTER_COURSES
