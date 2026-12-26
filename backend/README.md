@@ -149,3 +149,25 @@ Institution staff invitations are managed under the authenticated institution sc
 - `POST /api/v1/platform/institutions/{institution_id}/chairman-invitations` provisions a Chairman invitation for an explicitly allowlisted platform administrator only.
 
 Invitation tokens are random, single-use, expire after seven days, and only their SHA-256 hashes are stored. The creation response exposes the raw token once so an authorized administrator can deliver it manually. Email delivery is not integrated yet; the response explicitly reports `manual_delivery_required`. Existing institution memberships are not silently overwritten. Chairman role assignment is deliberately restricted to the platform-admin allowlist.
+
+
+## Faculty directory and department leadership
+
+The institution-scoped academic staff API is mounted under `/api/v1/institutions/{institution_id}`:
+
+- `GET /faculty` lists faculty profiles (institution administrator, Chairman, Principal or HOD).
+- `POST /faculty` creates a profile for an existing active user with an active Faculty or HOD membership. Employee numbers are unique per institution.
+- `GET /faculty-assignments` lists teaching assignments.
+- `POST /faculty-assignments` assigns a faculty profile to a subject, section and academic year. All referenced records are checked against the same institution.
+- `GET /departments/{department_id}/head` reads the current HOD assignment.
+- `POST /departments/{department_id}/head` assigns an active HOD membership with a faculty profile to the department.
+- `POST /departments/{department_id}/head/end` ends the active assignment while preserving its history.
+
+Only institution administrators, Chairman and Principal can create faculty profiles or assign/end department heads. HODs may read the faculty directory and teaching assignments. A PostgreSQL partial unique index permits at most one active HOD assignment per department. Faculty teaching assignments are versioned by academic year.
+
+Frontend workspaces:
+- `/institution/staff` — staff invitations.
+- `/institution/academic-staff` — faculty profiles and HOD assignment management.
+- Chairman and Principal workspaces link to these administration pages.
+
+The API currently expects an already-created MEDHOS account and active Faculty/HOD membership before a faculty profile can be created. User discovery by email and automated faculty assignment to subject/section combinations are follow-on work. These routes have not yet been validated against a live PostgreSQL database; apply migrations 0009–0011 and run integration tests before production use.
