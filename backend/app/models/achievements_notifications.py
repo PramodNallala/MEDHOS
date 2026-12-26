@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
-    Boolean, DateTime, ForeignKey, Integer, JSON, String, Text,
+    Boolean, CheckConstraint, DateTime, ForeignKey, Integer, JSON, String, Text,
     UniqueConstraint, func,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -14,7 +14,10 @@ from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
 class AchievementDefinition(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "achievement_definitions"
-    __table_args__ = (UniqueConstraint("code", name="uq_achievement_definition_code"),)
+    __table_args__ = (
+        UniqueConstraint("code", name="uq_achievement_definition_code"),
+        CheckConstraint("tier IN ('platinum', 'gold', 'silver', 'bronze')", name="achievement_tier_valid"),
+    )
 
     code: Mapped[str] = mapped_column(String(60), nullable=False)
     title: Mapped[str] = mapped_column(String(160), nullable=False)
