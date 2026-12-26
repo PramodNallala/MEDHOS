@@ -310,6 +310,12 @@ export default function StaffPortalsPage({ initialRole = "faculty", showRoleChoo
               <button className="setup-secondary" disabled={busy} onClick={cancelAttendanceDraft}>Cancel draft</button>
             </div>}
             {attendanceNotice && <div className="setup-alert" role="status">{attendanceNotice}</div>}
+            <div className="faculty-attendance-pulse" aria-label="Attendance session summary">
+              <article><span>TOTAL SESSIONS</span><strong>{attendanceSessions.length}</strong></article>
+              <article><span>LOCKED</span><strong>{attendanceSessions.filter(item=>item.status==="locked").length}</strong></article>
+              <article><span>DRAFTS</span><strong>{attendanceSessions.filter(item=>item.status==="draft").length}</strong></article>
+              <article><span>ASSIGNED CLASSES</span><strong>{teachingAssignments.length}</strong></article>
+            </div>
             <div className="staff-attendance-history"><h4>My attendance sessions</h4>{attendanceSessions.length?attendanceSessions.slice(0,8).map(item=><article key={item.id}><span>{item.session_date} · Period {item.period_number}</span><strong>{item.status.toUpperCase()}</strong>{item.status==="locked" && <button className="setup-secondary" disabled={busy} onClick={()=>loadCorrectionRecords(item.id)}>Request correction</button>}</article>):<p>No attendance sessions recorded yet.</p>}</div>
             {correctionSessionId && <div className="staff-correction-request">
               <h4>Request attendance correction</h4>
@@ -319,6 +325,11 @@ export default function StaffPortalsPage({ initialRole = "faculty", showRoleChoo
               <label>Reason (minimum 10 characters)<textarea value={correctionReason} onChange={event=>setCorrectionReason(event.target.value)} minLength={10} maxLength={1000} rows={3} placeholder="Explain the attendance correction with relevant details."/></label>
               <div className="staff-correction-actions"><button className="setup-primary" disabled={busy||!correctionRecordId||correctionReason.trim().length<10} onClick={submitCorrectionRequest}>Submit correction request</button><button className="setup-secondary" disabled={busy} onClick={()=>{setCorrectionSessionId("");setCorrectionRecords([]);}}>Close</button></div>
             </div>}
+          </section>}
+          {role === "hod" && <section className="hod-approval-pulse" aria-label="Department approval summary">
+            <div><span className="setup-eyebrow">DEPARTMENT QUALITY CONTROL</span><h3>Approval workload</h3><p>Live requests awaiting your review, limited to departments where your HOD assignment is active.</p></div>
+            <div className="hod-approval-count"><strong>{pendingCorrections.length}</strong><span>{pendingCorrections.length===1?"REQUEST PENDING":"REQUESTS PENDING"}</span></div>
+            <div className="hod-approval-foot"><span>{dashboard.departments.length} department(s) in your verified scope</span><span>{pendingCorrections.length===0?"No outstanding attendance corrections":"Review required"}</span></div>
           </section>}
           {role === "hod" && <section className="staff-department-list" id="operations">
             <div className="setup-eyebrow">ACADEMIC QUALITY · APPROVAL QUEUE</div>
