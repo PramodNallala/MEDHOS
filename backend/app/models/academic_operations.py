@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, func, Index, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -48,6 +48,14 @@ class FacultyAssignment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 class SectionMentorAssignment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "section_mentor_assignments"
+    __table_args__ = (
+        Index(
+            "uq_section_active_mentor_role",
+            "section_id", "academic_year_id", "assignment_role",
+            unique=True,
+            postgresql_where=text("ends_on IS NULL"),
+        ),
+    )
 
     section_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sections.id", ondelete="RESTRICT"), nullable=False, index=True)
     faculty_profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("faculty_profiles.id", ondelete="RESTRICT"), nullable=False, index=True)
