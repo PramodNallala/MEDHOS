@@ -298,3 +298,12 @@ td > strong small { color: #748098; font-size: 8px; font-weight: 400; }
 .staff-attendance-history article strong { color:#a69eff;font-size:9px; }
 .staff-attendance-history p { color:#929bb0;font-size:10px; }
 @media(max-width:760px) { .staff-attendance-form { grid-template-columns:1fr; }.staff-attendance-student { align-items:flex-start;flex-direction:column; }.staff-attendance-student select { width:100%; } }
+
+
+.staff-correction-item { align-items:flex-start !important; flex-direction:column; gap:12px !important; }
+.staff-correction-item > div:first-child { display:grid; gap:5px; }
+.staff-correction-item > div:first-child strong { color:#e4e6f1; font-size:11px; }
+.staff-correction-item > div:first-child span,.staff-correction-item > div:first-child small { color:#a0a9bd; font-size:10px; line-height:1.5; }
+.staff-correction-actions { display:flex; flex-wrap:wrap; gap:8px; width:100%; }
+.staff-correction-actions button { min-width:100px; }
+@media(max-width:640px) { .staff-correction-actions { display:grid; grid-template-columns:1fr 1fr; } .staff-correction-actions button { width:100%; } }
