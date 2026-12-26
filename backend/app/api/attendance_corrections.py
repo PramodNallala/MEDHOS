@@ -10,16 +10,31 @@ from app.db.session import get_db_session
 from app.models.membership import InstitutionMembership
 from app.models.user import User
 from app.schemas.attendance_corrections import (
-    AttendanceCorrectionCreate, AttendanceCorrectionRead,
+    AttendanceCorrectionCreate, AttendanceCorrectionRead, AttendanceRecordForCorrectionRead,
     AttendanceCorrectionReview, PendingAttendanceCorrectionRead,
 )
 from app.services.attendance_corrections import (
     AttendanceCorrectionConflict, AttendanceCorrectionNotFound,
-    list_pending_hod_corrections, request_attendance_correction,
+    list_my_session_records, list_pending_hod_corrections, request_attendance_correction,
     review_attendance_correction,
 )
 
 router = APIRouter(prefix="/institutions/{institution_id}/attendance", tags=["attendance-corrections"])
+
+
+
+@router.get("/sessions/{session_id}/records", response_model=list[AttendanceRecordForCorrectionRead])
+async def get_my_locked_session_records(
+    institution_id: UUID,
+    session_id: UUID,
+    current_user: User = Depends(get_current_user),
+    _membership: InstitutionMembership = Depends(require_institution_role("faculty", "hod")),
+    session: AsyncSession = Depends(get_db_session),
+):
+    try:
+        return await list_my_session_records(session, current_user, institution_id, session_id)
+    except AttendanceCorrectionNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @router.post("/records/{attendance_record_id}/corrections", response_model=AttendanceCorrectionRead, status_code=201)
