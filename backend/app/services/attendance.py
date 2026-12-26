@@ -227,3 +227,22 @@ async def get_assigned_section_roster(
         {"student_enrollment_id": row[0], "student_number": row[1], "full_name": row[2]}
         for row in rows
     ]
+
+
+async def cancel_draft_attendance_session(
+    session: AsyncSession, user: User, institution_id: UUID, session_id: UUID,
+):
+    profile = await _faculty_profile(session, institution_id, user.id)
+    attendance = await session.scalar(select(AttendanceSession).where(
+        AttendanceSession.id == session_id,
+        AttendanceSession.institution_id == institution_id,
+        AttendanceSession.faculty_profile_id == profile.id,
+    ).with_for_update())
+    if attendance is None:
+        raise AttendanceNotFound("Attendance session not found for your faculty account")
+    if attendance.status != "draft":
+        raise AttendanceConflict("Only a draft attendance session can be cancelled")
+    attendance.status = "cancelled"
+    await session.commit()
+    await session.refresh(attendance)
+    return attendance
