@@ -36,11 +36,12 @@ def can_invite_role(actor_role: str, target_role: str) -> bool:
         "chairman": {"faculty", "hod", "principal"},
         "principal": {"faculty", "hod"},
         "institution_admin": {"faculty", "hod", "principal"},
+        "platform_admin": {"chairman"},
     }
     return target in policy.get(actor, set())
 
 
-async def create_staff_invitation(
+async def _create_invitation(
     session: AsyncSession,
     institution_id: UUID,
     actor_user_id: UUID,
@@ -50,7 +51,7 @@ async def create_staff_invitation(
 ) -> tuple[StaffInvitation, str]:
     role = role.strip().lower()
     if not can_invite_role(actor_role, role):
-        raise StaffInvitationConflict("Your institution role cannot invite this staff role")
+        raise StaffInvitationConflict("Your administrator role cannot invite this staff role")
     institution = await session.scalar(select(Institution).where(
         Institution.id == institution_id, Institution.status == "active"
     ))
@@ -89,6 +90,30 @@ async def create_staff_invitation(
     await session.commit()
     await session.refresh(invitation)
     return invitation, token
+
+
+async def create_staff_invitation(
+    session: AsyncSession,
+    institution_id: UUID,
+    actor_user_id: UUID,
+    actor_role: str,
+    email: str,
+    role: str,
+) -> tuple[StaffInvitation, str]:
+    return await _create_invitation(
+        session, institution_id, actor_user_id, actor_role, email, role
+    )
+
+
+async def create_platform_chairman_invitation(
+    session: AsyncSession,
+    institution_id: UUID,
+    actor_user_id: UUID,
+    email: str,
+) -> tuple[StaffInvitation, str]:
+    return await _create_invitation(
+        session, institution_id, actor_user_id, "platform_admin", email, "chairman"
+    )
 
 
 async def accept_staff_invitation(
