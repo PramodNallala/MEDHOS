@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+
+type Institution = { id: string; name: string; slug: string; city: string | null; state: string | null; country: string | null; logo_url: string | null };
 
 type TokenResponse = {
   access_token: string;
@@ -103,9 +105,32 @@ export default function HomePage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [institutionId, setInstitutionId] = useState("");
+  const [institutions, setInstitutions] = useState<Institution[]>([]);
+  const [institutionLoading, setInstitutionLoading] = useState(true);
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`${API_URL}/api/v1/institutions`, { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Unable to load the institution directory.");
+        return response.json();
+      })
+      .then((payload: { items?: Institution[] }) => {
+        if (!cancelled) {
+          const items = payload.items || [];
+          setInstitutions(items);
+          if (items.length === 1) setInstitutionId(items[0].id);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setError("Institution directory is unavailable. Please try again later.");
+      })
+      .finally(() => { if (!cancelled) setInstitutionLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
 
   async function loadDashboard(token: string, institution: string) {
     const response = await fetch(
@@ -123,6 +148,11 @@ export default function HomePage() {
     event.preventDefault();
     setLoading(true);
     setError("");
+    if (!institutionId) {
+      setError("Choose your institution before signing in.");
+      setLoading(false);
+      return;
+    }
     try {
       const response = await fetch(`${API_URL}/api/v1/auth/login`, {
         method: "POST",
@@ -153,7 +183,7 @@ export default function HomePage() {
         <section className="login-card">
           <div className="brand-lockup">
             <div className="brand-mark">M</div>
-            <div><strong>MEDHOS</strong><span>404 ENGINEERS</span></div>
+            <div><strong>MEDHOS</strong><span>AI-NATIVE OPERATING LAYER</span><span className="brand-tagline">People | Process | AI | Campuses</span></div>
           </div>
           <div className="eyebrow">STUDENT INTELLIGENCE PORTAL</div>
           <h1>Your campus.<br /><span>Your intelligence.</span></h1>
