@@ -9,6 +9,7 @@ from app.core.security import (
 )
 from app.db.session import get_db_session
 from app.models.user import User
+from app.models.platform_security_event import PlatformSecurityEvent
 from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserPublic
 from app.schemas.institution_access import MyInstitutionAccessResponse
 from app.api.dependencies import get_current_user
@@ -61,10 +62,22 @@ async def login(
     if user is None or user.status != "active" or not verify_password(
         payload.password, user.password_hash
     ):
+        session.add(PlatformSecurityEvent(
+            actor_user_id=user.id if user is not None else None,
+            event_type="login",
+            outcome="failure",
+        ))
+        await session.commit()
         raise HTTPException(
             status_code=401, detail="Invalid email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    session.add(PlatformSecurityEvent(
+        actor_user_id=user.id,
+        event_type="login",
+        outcome="success",
+    ))
+    await session.commit()
     return _token_response(user)
 
 
