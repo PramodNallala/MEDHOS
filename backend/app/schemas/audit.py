@@ -25,3 +25,12 @@ class PlatformAuditEventResponse(BaseModel):
     action: str
     resource_type: str
     created_at: datetime
+
+
+class PlatformSecurityEventResponse(BaseModel):
+    """Sanitized authentication event for the platform security console."""
+
+    id: str
+    event_type: str
+    outcome: str
+    created_at: datetime
