@@ -10,6 +10,7 @@ from app.api.dependencies import require_platform_admin
 from app.core.config import settings
 from app.db.session import get_db_session
 from app.models.user import User
+from app.models.platform_security_event import PlatformSecurityEvent
 from app.schemas.platform_user import PlatformUserResponse, PlatformUserStatusRequest
 
 router = APIRouter(prefix="/platform/users", tags=["platform-user-governance"])
@@ -61,7 +62,16 @@ async def update_platform_user_status(
         raise HTTPException(status_code=409, detail="Administrators cannot change their own account status")
     if target.email.strip().lower() in settings.platform_admin_email_set:
         raise HTTPException(status_code=409, detail="Configured platform administrator accounts are protected")
+    if target.status == payload.status:
+        raise HTTPException(status_code=409, detail="Account already has the requested status")
     target.status = payload.status
+    session.add(PlatformSecurityEvent(
+        actor_user_id=admin.id,
+        target_user_id=target.id,
+        event_type="account_suspended" if payload.status == "suspended" else "account_reactivated",
+        outcome="success",
+        reason=payload.reason,
+    ))
     await session.commit()
     await session.refresh(target)
     return PlatformUserResponse(
