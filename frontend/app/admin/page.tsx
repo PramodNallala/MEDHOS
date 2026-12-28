@@ -5,14 +5,16 @@ import type { FormEvent } from "react";
 
 const API = process.env.NEXT_PUBLIC_MEDHOS_API_URL || "http://localhost:8000";
 type Institution = { id: string; name: string; slug: string; city: string | null; state: string | null; country: string | null; logo_url: string | null };
-type PlatformAuditEvent = { id:string; institution_name:string; action:string; resource_type:string; created_at:string };\ntype PlatformOverview = { institutions_total: number; institutions_active: number; institutions_pending: number; institutions_rejected: number; users_total: number; users_active: number; active_memberships: number };
+type PlatformAuditEvent = { id:string; institution_name:string; action:string; resource_type:string; created_at:string };
+type PlatformOverview = { institutions_total: number; institutions_active: number; institutions_pending: number; institutions_rejected: number; users_total: number; users_active: number; active_memberships: number };
 
 export default function AdminDashboardPage() {
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
   const [token,setToken]=useState("");
   const [queue,setQueue]=useState<Institution[]>([]);
-  const [overview,setOverview]=useState<PlatformOverview|null>(null);\n  const [auditEvents,setAuditEvents]=useState<PlatformAuditEvent[]>([]);
+  const [overview,setOverview]=useState<PlatformOverview|null>(null);
+  const [auditEvents,setAuditEvents]=useState<PlatformAuditEvent[]>([]);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
@@ -24,7 +26,14 @@ export default function AdminDashboardPage() {
     setOverview(result);
   }
 
-  async function loadAuditEvents(accessToken:string) {\n    const response=await fetch(`${API}/api/v1/platform/audit-events?limit=25`,{headers:{Authorization:`Bearer ${accessToken}`},cache:"no-store"});\n    const result=await response.json();\n    if(!response.ok) throw new Error(result.detail||"Unable to load platform audit events.");\n    setAuditEvents(result);\n  }\n\n  async function loadQueue(accessToken:string) {
+  async function loadAuditEvents(accessToken:string) {
+    const response=await fetch(`${API}/api/v1/platform/audit-events?limit=25`,{headers:{Authorization:`Bearer ${accessToken}`},cache:"no-store"});
+    const result=await response.json();
+    if(!response.ok) throw new Error(result.detail||"Unable to load platform audit events.");
+    setAuditEvents(result);
+  }
+
+  async function loadQueue(accessToken:string) {
     const response=await fetch(`${API}/api/v1/institutions/pending-review`,{headers:{Authorization:`Bearer ${accessToken}`},cache:"no-store"});
     const result=await response.json();
     if(!response.ok) throw new Error(result.detail||"Platform administrator access was denied.");
