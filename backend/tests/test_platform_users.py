@@ -29,3 +29,16 @@ def test_platform_user_status_requires_a_reason():
 def test_platform_user_status_only_allows_active_or_suspended():
     with pytest.raises(ValidationError):
         PlatformUserStatusRequest(status="deleted", reason="Policy violation")
+
+
+def test_platform_user_status_request_preserves_audit_reason():
+    request = PlatformUserStatusRequest(
+        status="suspended",
+        reason="Repeated abuse of platform access policy",
+    )
+    assert request.reason.startswith("Repeated abuse")
+
+
+def test_platform_user_status_request_rejects_blank_reason():
+    with pytest.raises(ValidationError):
+        PlatformUserStatusRequest(status="active", reason="     ")
