@@ -4,18 +4,27 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 
 const API = process.env.NEXT_PUBLIC_MEDHOS_API_URL || "http://localhost:8000";
-type Institution = { id: string; name: string; slug: string; city: string | null; state: string | null; country: string | null; logo_url: string | null };\ntype PlatformOverview = { institutions_total: number; institutions_active: number; institutions_pending: number; institutions_rejected: number; users_total: number; users_active: number; active_memberships: number };
+type Institution = { id: string; name: string; slug: string; city: string | null; state: string | null; country: string | null; logo_url: string | null };
+type PlatformOverview = { institutions_total: number; institutions_active: number; institutions_pending: number; institutions_rejected: number; users_total: number; users_active: number; active_memberships: number };
 
 export default function AdminDashboardPage() {
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
   const [token,setToken]=useState("");
-  const [queue,setQueue]=useState<Institution[]>([]);\n  const [overview,setOverview]=useState<PlatformOverview|null>(null);
+  const [queue,setQueue]=useState<Institution[]>([]);
+  const [overview,setOverview]=useState<PlatformOverview|null>(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
 
-  async function loadOverview(accessToken:string) {\n    const response=await fetch(`${API}/api/v1/institutions/platform-overview`,{headers:{Authorization:`Bearer ${accessToken}`},cache:"no-store"});\n    const result=await response.json();\n    if(!response.ok) throw new Error(result.detail||"Unable to load platform overview.");\n    setOverview(result);\n  }\n\n  async function loadQueue(accessToken:string) {
+  async function loadOverview(accessToken:string) {
+    const response=await fetch(`${API}/api/v1/institutions/platform-overview`,{headers:{Authorization:`Bearer ${accessToken}`},cache:"no-store"});
+    const result=await response.json();
+    if(!response.ok) throw new Error(result.detail||"Unable to load platform overview.");
+    setOverview(result);
+  }
+
+  async function loadQueue(accessToken:string) {
     const response=await fetch(`${API}/api/v1/institutions/pending-review`,{headers:{Authorization:`Bearer ${accessToken}`},cache:"no-store"});
     const result=await response.json();
     if(!response.ok) throw new Error(result.detail||"Platform administrator access was denied.");
@@ -28,7 +37,7 @@ export default function AdminDashboardPage() {
       const response=await fetch(`${API}/api/v1/auth/login`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});
       const result=await response.json();
       if(!response.ok) throw new Error(result.detail||"Sign-in failed.");
-      await loadQueue(result.access_token);
+      await Promise.all([loadQueue(result.access_token),loadOverview(result.access_token)]);
       setToken(result.access_token);
     } catch(err) {setToken("");setQueue([]);setError(err instanceof Error?err.message:"Unable to sign in.");}
     finally {setBusy(false);}
@@ -41,6 +50,7 @@ export default function AdminDashboardPage() {
       const result=await response.json();
       if(!response.ok) throw new Error(result.detail||"Institution review failed.");
       setQueue(items=>items.filter(item=>item.id!==institutionId));
+      await loadOverview(token);
       setNotice(result.message||`Institution ${decision}d.`);
     } catch(err) {setError(err instanceof Error?err.message:"Institution review failed.");}
     finally {setBusy(false);}
