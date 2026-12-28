@@ -475,3 +475,6 @@ td > strong small { color: #748098; font-size: 8px; font-weight: 400; }
 .admin-user-search input:focus { outline:2px solid rgba(211,177,103,.24); outline-offset:1px; }
 .admin-user-search button { min-width:90px; }
 @media(max-width:520px) { .admin-user-search { flex-direction:column; }.admin-user-search button { width:100%; } }
+
+.admin-user-search select { min-width:145px; min-height:40px; padding:9px 12px; border:1px solid rgba(211,177,103,.22); border-radius:8px; color:#f0eadc; background:#101626; font-size:11px; }
+@media(max-width:520px) { .admin-user-search select { width:100%; } }
