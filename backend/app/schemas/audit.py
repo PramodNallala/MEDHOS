@@ -33,4 +33,5 @@ class PlatformSecurityEventResponse(BaseModel):
     id: str
     event_type: str
     outcome: str
+    reason: str | None = None
     created_at: datetime
