@@ -8,7 +8,7 @@ from app.db.base import Base, UUIDPrimaryKeyMixin
 
 
 class PlatformSecurityEvent(UUIDPrimaryKeyMixin, Base):
-    """Minimal platform authentication telemetry; never stores credentials or raw identifiers."""
+    """Platform security telemetry; stores no credentials or network identifiers."""
 
     __tablename__ = "platform_security_events"
 
