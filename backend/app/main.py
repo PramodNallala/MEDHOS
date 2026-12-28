@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.auth import router as auth_router
-from app.api.audit import router as audit_router
+from app.api.audit import router as audit_router, platform_router as platform_audit_router
 from app.api.student_dashboard import router as student_dashboard_router
 from app.api.institutions import router as institutions_router
 from app.api.academic_structure import router as academic_structure_router
@@ -35,6 +35,7 @@ app.add_middleware(
 
 app.include_router(auth_router, prefix=settings.api_v1_prefix)
 app.include_router(audit_router, prefix=settings.api_v1_prefix)
+app.include_router(platform_audit_router, prefix=settings.api_v1_prefix)
 app.include_router(student_dashboard_router, prefix=settings.api_v1_prefix)
 app.include_router(institutions_router, prefix=settings.api_v1_prefix)
 app.include_router(academic_structure_router, prefix=settings.api_v1_prefix)
