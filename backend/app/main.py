@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.auth import router as auth_router
 from app.api.platform_security import router as platform_security_router
 from app.api.platform_health import router as platform_health_router
+from app.api.platform_users import router as platform_users_router
 from app.api.audit import router as audit_router, platform_router as platform_audit_router
 from app.api.student_dashboard import router as student_dashboard_router
 from app.api.institutions import router as institutions_router
@@ -40,6 +41,7 @@ app.include_router(audit_router, prefix=settings.api_v1_prefix)
 app.include_router(platform_audit_router, prefix=settings.api_v1_prefix)
 app.include_router(platform_security_router, prefix=settings.api_v1_prefix)
 app.include_router(platform_health_router, prefix=settings.api_v1_prefix)
+app.include_router(platform_users_router, prefix=settings.api_v1_prefix)
 app.include_router(student_dashboard_router, prefix=settings.api_v1_prefix)
 app.include_router(institutions_router, prefix=settings.api_v1_prefix)
 app.include_router(academic_structure_router, prefix=settings.api_v1_prefix)
