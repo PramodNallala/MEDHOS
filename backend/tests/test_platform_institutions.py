@@ -1,8 +1,17 @@
+from datetime import datetime, timezone
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+from uuid import uuid4
+
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
 
-from app.schemas.platform_institution import PlatformInstitutionStatusRequest
+from app.api import platform_institutions
+from app.schemas.platform_institution import (
+    PlatformInstitutionResponse,
+    PlatformInstitutionStatusRequest,
+)
 
 
 def test_platform_institution_status_accepts_lifecycle_states():
@@ -14,7 +23,7 @@ def test_platform_institution_status_accepts_lifecycle_states():
     ).status == "active"
 
 
-def test_platform_institution_status_rejects_pending_review_transition():
+def test_platform_institution_status_rejects_pending_institution_transition():
     with pytest.raises(ValidationError):
         PlatformInstitutionStatusRequest(
             status="pending_review", reason="Approve this institution"
@@ -24,15 +33,6 @@ def test_platform_institution_status_rejects_pending_review_transition():
 def test_platform_institution_status_requires_meaningful_reason():
     with pytest.raises(ValidationError):
         PlatformInstitutionStatusRequest(status="suspended", reason="   ")
-
-
-from datetime import datetime, timezone
-from types import SimpleNamespace
-from unittest.mock import AsyncMock
-from uuid import uuid4
-
-from app.api import platform_institutions
-from app.schemas.platform_institution import PlatformInstitutionResponse
 
 
 def test_platform_institution_response_is_a_minimal_directory_contract():
@@ -69,8 +69,12 @@ async def test_platform_institution_directory_returns_active_membership_totals()
         execute=AsyncMock(return_value=SimpleNamespace(all=lambda: [(institution, 12)]))
     )
     result = await platform_institutions.list_platform_institutions(
-        search="Example", status_filter="active", limit=10, offset=0,
-        _admin=SimpleNamespace(id=uuid4()), session=session,
+        search="Example",
+        status_filter="active",
+        limit=10,
+        offset=0,
+        _admin=SimpleNamespace(id=uuid4()),
+        session=session,
     )
     assert len(result) == 1
     assert result[0].active_memberships == 12
@@ -117,7 +121,7 @@ async def test_institution_suspension_preserves_memberships_and_records_reason(m
 
 
 @pytest.mark.asyncio
-async def test_institution_status_update_rejects_pending_institution(monkeypatch):
+async def test_institution_status_update_rejects_pending_institution():
     institution = SimpleNamespace(id=uuid4(), status="pending_review")
     session = SimpleNamespace(
         scalar=AsyncMock(return_value=institution),
@@ -132,5 +136,5 @@ async def test_institution_status_update_rejects_pending_institution(monkeypatch
             admin=SimpleNamespace(id=uuid4()),
             session=session,
         )
-    assert getattr(error.value, "status_code", None) == 409
+    assert error.value.status_code == 409
     session.commit.assert_not_awaited()
