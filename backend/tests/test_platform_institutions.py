@@ -1,4 +1,5 @@
 import pytest
+from fastapi import HTTPException
 from pydantic import ValidationError
 
 from app.schemas.platform_institution import PlatformInstitutionStatusRequest
@@ -118,8 +119,11 @@ async def test_institution_suspension_preserves_memberships_and_records_reason(m
 @pytest.mark.asyncio
 async def test_institution_status_update_rejects_pending_institution(monkeypatch):
     institution = SimpleNamespace(id=uuid4(), status="pending_review")
-    session = SimpleNamespace(scalar=AsyncMock(return_value=institution))
-    with pytest.raises(Exception) as error:
+    session = SimpleNamespace(
+        scalar=AsyncMock(return_value=institution),
+        commit=AsyncMock(),
+    )
+    with pytest.raises(HTTPException) as error:
         await platform_institutions.update_platform_institution_status(
             institution_id=institution.id,
             payload=PlatformInstitutionStatusRequest(
