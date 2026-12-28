@@ -10,6 +10,7 @@ type PlatformSecurityEvent = { id:string; event_type:string; outcome:"success"|"
 type ServiceHealthItem = { status:"healthy"|"unavailable"; detail:string };
 type PlatformHealth = { status:"healthy"|"degraded"; checked_at:string; services:Record<string,ServiceHealthItem> };
 type PlatformUser = { id:string; email:string; full_name:string; status:string; created_at:string };
+type PlatformInstitution = { id:string; name:string; slug:string; status:string; city:string|null; state:string|null; country:string|null; created_at:string; active_memberships:number };
 type PlatformOverview = { institutions_total: number; institutions_active: number; institutions_pending: number; institutions_rejected: number; users_total: number; users_active: number; active_memberships: number };
 
 export default function AdminDashboardPage() {
@@ -22,6 +23,8 @@ export default function AdminDashboardPage() {
   const [securityEvents,setSecurityEvents]=useState<PlatformSecurityEvent[]>([]);
   const [platformHealth,setPlatformHealth]=useState<PlatformHealth|null>(null);
   const [platformUsers,setPlatformUsers]=useState<PlatformUser[]>([]);
+  const [platformInstitutions,setPlatformInstitutions]=useState<PlatformInstitution[]>([]);
+  const [institutionSearch,setInstitutionSearch]=useState("");
   const [userSearch,setUserSearch]=useState("");
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
