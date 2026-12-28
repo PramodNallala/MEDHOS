@@ -75,6 +75,26 @@ export default function AdminDashboardPage() {
     } catch(err) {setError(err instanceof Error?err.message:"Account status update failed.");} finally {setBusy(false);}
   }
 
+  async function loadPlatformInstitutions(accessToken:string,search=institutionSearch) {
+    const params=new URLSearchParams({limit:"50"});if(search.trim())params.set("search",search.trim());
+    const response=await fetch(`${API}/api/v1/platform/institutions?${params.toString()}`,{headers:{Authorization:`Bearer ${accessToken}`},cache:"no-store"});
+    const result=await response.json();if(!response.ok)throw new Error(result.detail||"Unable to load institutions.");setPlatformInstitutions(result);
+  }
+
+  async function changeInstitutionStatus(institutionId:string,status:"active"|"suspended") {
+    const institution=platformInstitutions.find(item=>item.id===institutionId);
+    const reason=window.prompt(`Reason for ${status==="suspended"?"suspending":"reactivating"} ${institution?.name||"this institution"} (minimum 5 characters):`);
+    if(reason===null)return;
+    setBusy(true);setError("");setNotice("");
+    try {
+      const response=await fetch(`${API}/api/v1/platform/institutions/${institutionId}/status`,{method:"PATCH",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify({status,reason})});
+      const result=await response.json();if(!response.ok)throw new Error(result.detail||"Institution status update failed.");
+      setPlatformInstitutions(items=>items.map(item=>item.id===institutionId?result:item));
+      setNotice(`Institution ${status==="suspended"?"suspended":"reactivated"} successfully. Existing memberships were preserved.`);
+      await loadOverview(token);await loadAuditEvents(token);
+    } catch(err) {setError(err instanceof Error?err.message:"Institution status update failed.");} finally {setBusy(false);}
+  }
+
   async function loadQueue(accessToken:string) {
     const response=await fetch(`${API}/api/v1/institutions/pending-review`,{headers:{Authorization:`Bearer ${accessToken}`},cache:"no-store"});
     const result=await response.json();
