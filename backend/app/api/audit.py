@@ -72,6 +72,7 @@ async def get_platform_audit_events(
             institution_name=institution_name,
             action=event.action,
             resource_type=event.resource_type,
+            reason=(event.event_metadata or {}).get("reason"),
             created_at=event.created_at,
         )
         for event, institution_name in rows
