@@ -32,6 +32,7 @@ async def list_platform_security_events(
             id=str(event.id),
             event_type=event.event_type,
             outcome=event.outcome,
+            reason=event.reason,
             created_at=event.created_at,
         )
         for event in events
