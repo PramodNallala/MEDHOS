@@ -28,3 +28,18 @@ def test_platform_audit_event_response_requires_event_identity():
             resource_type="institution",
             created_at=datetime.now(timezone.utc),
         )
+
+
+def test_platform_audit_event_exposes_governance_reason_without_raw_metadata():
+    event = PlatformAuditEventResponse(
+        id="event-2",
+        institution_name="Example University",
+        action="institution.suspended",
+        resource_type="institution",
+        reason="Temporary compliance review",
+        created_at=datetime.now(timezone.utc),
+    )
+    payload = event.model_dump()
+    assert payload["reason"] == "Temporary compliance review"
+    assert "event_metadata" not in payload
+    assert "actor_user_id" not in payload
