@@ -12,6 +12,7 @@ from app.core.config import settings
 from app.core.security import decode_access_token
 from app.db.session import get_db_session
 from app.models.membership import InstitutionMembership
+from app.models.institution import Institution
 from app.models.user import User
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -60,10 +61,13 @@ def require_institution_role(*allowed_roles: str) -> Callable:
         session: AsyncSession = Depends(get_db_session),
     ) -> InstitutionMembership:
         membership = await session.scalar(
-            select(InstitutionMembership).where(
+            select(InstitutionMembership)
+            .join(Institution, Institution.id == InstitutionMembership.institution_id)
+            .where(
                 InstitutionMembership.institution_id == institution_id,
                 InstitutionMembership.user_id == current_user.id,
                 InstitutionMembership.status == "active",
+                Institution.status == "active",
             )
         )
         if membership is None or membership.role.strip().lower() not in normalized_roles:
