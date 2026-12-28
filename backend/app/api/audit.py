@@ -2,11 +2,15 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select\nfrom sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import require_institution_role, require_platform_admin
 from app.db.session import get_db_session
-from app.models.membership import InstitutionMembership\nfrom app.models.audit_log import AuditLog\nfrom app.models.institution import Institution\nfrom app.models.user import User
+from app.models.membership import InstitutionMembership
+from app.models.audit_log import AuditLog
+from app.models.institution import Institution
+from app.models.user import User
 from app.services.audit import list_institution_audit_events
 from app.schemas.audit import AuditEventResponse, PlatformAuditEventResponse
 
