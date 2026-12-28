@@ -2,13 +2,13 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select\nfrom sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import require_institution_role
+from app.api.dependencies import require_institution_role, require_platform_admin
 from app.db.session import get_db_session
-from app.models.membership import InstitutionMembership
+from app.models.membership import InstitutionMembership\nfrom app.models.audit_log import AuditLog\nfrom app.models.institution import Institution\nfrom app.models.user import User
 from app.services.audit import list_institution_audit_events
-from app.schemas.audit import AuditEventResponse
+from app.schemas.audit import AuditEventResponse, PlatformAuditEventResponse
 
 router = APIRouter(prefix="/institutions/{institution_id}/audit-logs", tags=["audit"])
 
@@ -40,4 +40,35 @@ async def get_audit_events(
             created_at=event.created_at,
         )
         for event in events
+    ]
+
+
+platform_router = APIRouter(prefix="/platform/audit-events", tags=["platform-audit"])
+
+
+@platform_router.get("", response_model=list[PlatformAuditEventResponse])
+async def get_platform_audit_events(
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    _admin: User = Depends(require_platform_admin),
+    session: AsyncSession = Depends(get_db_session),
+) -> list[PlatformAuditEventResponse]:
+    """Read a minimal cross-institution audit feed for platform administrators."""
+    statement = (
+        select(AuditLog, Institution.name)
+        .join(Institution, Institution.id == AuditLog.institution_id)
+        .order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
+        .limit(limit)
+        .offset(offset)
+    )
+    rows = (await session.execute(statement)).all()
+    return [
+        PlatformAuditEventResponse(
+            id=str(event.id),
+            institution_name=institution_name,
+            action=event.action,
+            resource_type=event.resource_type,
+            created_at=event.created_at,
+        )
+        for event, institution_name in rows
     ]
