@@ -24,6 +24,7 @@ class PlatformAuditEventResponse(BaseModel):
     institution_name: str
     action: str
     resource_type: str
+    reason: str | None = None
     created_at: datetime
 
 
@@ -33,13 +34,5 @@ class PlatformSecurityEventResponse(BaseModel):
     id: str
     event_type: str
     outcome: str
-    reason: str | None = None
-    created_at: datetimeclass PlatformAuditEventResponse(BaseModel):
-    """Minimal platform audit feed; excludes actor identifiers and arbitrary metadata."""
-
-    id: str
-    institution_name: str
-    action: str
-    resource_type: str
     reason: str | None = None
     created_at: datetime
