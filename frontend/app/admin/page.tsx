@@ -108,9 +108,9 @@ export default function AdminDashboardPage() {
       const response=await fetch(`${API}/api/v1/auth/login`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});
       const result=await response.json();
       if(!response.ok) throw new Error(result.detail||"Sign-in failed.");
-      await Promise.all([loadQueue(result.access_token),loadOverview(result.access_token),loadAuditEvents(result.access_token),loadSecurityEvents(result.access_token),loadPlatformHealth(result.access_token),loadPlatformUsers(result.access_token,"")]);
+      await Promise.all([loadQueue(result.access_token),loadOverview(result.access_token),loadAuditEvents(result.access_token),loadSecurityEvents(result.access_token),loadPlatformHealth(result.access_token),loadPlatformUsers(result.access_token,""),loadPlatformInstitutions(result.access_token,"")]);
       setToken(result.access_token);
-    } catch(err) {setToken("");setQueue([]);setOverview(null);setAuditEvents([]);setSecurityEvents([]);setPlatformHealth(null);setPlatformUsers([]);setError(err instanceof Error?err.message:"Unable to sign in.");}
+    } catch(err) {setToken("");setQueue([]);setOverview(null);setAuditEvents([]);setSecurityEvents([]);setPlatformHealth(null);setPlatformUsers([]);setPlatformInstitutions([]);setError(err instanceof Error?err.message:"Unable to sign in.");}
     finally {setBusy(false);}
   }
 
@@ -127,7 +127,7 @@ export default function AdminDashboardPage() {
     finally {setBusy(false);}
   }
 
-  function signOut(){setToken("");setPassword("");setQueue([]);setOverview(null);setAuditEvents([]);setSecurityEvents([]);setPlatformHealth(null);setPlatformUsers([]);setNotice("");setError("");}
+  function signOut(){setToken("");setPassword("");setQueue([]);setOverview(null);setAuditEvents([]);setSecurityEvents([]);setPlatformHealth(null);setPlatformUsers([]);setPlatformInstitutions([]);setNotice("");setError("");}
 
   return <main className="setup-shell">
     <header className="setup-header"><a className="setup-brand" href="/"><span className="setup-mark">M</span><span><strong>MEDHOS</strong><small>PLATFORM CONTROL</small></span></a><div className="setup-slogan">People | Process | AI | Campuses — A Brighter Tomorrow</div></header>
