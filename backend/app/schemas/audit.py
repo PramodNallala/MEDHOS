@@ -18,7 +18,7 @@ class AuditEventResponse(BaseModel):
 
 
 class PlatformAuditEventResponse(BaseModel):
-    """Minimal platform audit feed; excludes actor identifiers and event metadata."""
+    """Minimal platform audit feed; excludes actor identifiers and arbitrary metadata."""
 
     id: str
     institution_name: str
