@@ -9,6 +9,7 @@ type PlatformAuditEvent = { id:string; institution_name:string; action:string; r
 type PlatformSecurityEvent = { id:string; event_type:string; outcome:"success"|"failure"; created_at:string };
 type ServiceHealthItem = { status:"healthy"|"unavailable"; detail:string };
 type PlatformHealth = { status:"healthy"|"degraded"; checked_at:string; services:Record<string,ServiceHealthItem> };
+type PlatformUser = { id:string; email:string; full_name:string; status:string; created_at:string };
 type PlatformOverview = { institutions_total: number; institutions_active: number; institutions_pending: number; institutions_rejected: number; users_total: number; users_active: number; active_memberships: number };
 
 export default function AdminDashboardPage() {
@@ -20,6 +21,8 @@ export default function AdminDashboardPage() {
   const [auditEvents,setAuditEvents]=useState<PlatformAuditEvent[]>([]);
   const [securityEvents,setSecurityEvents]=useState<PlatformSecurityEvent[]>([]);
   const [platformHealth,setPlatformHealth]=useState<PlatformHealth|null>(null);
+  const [platformUsers,setPlatformUsers]=useState<PlatformUser[]>([]);
+  const [userSearch,setUserSearch]=useState("");
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
@@ -52,6 +55,23 @@ export default function AdminDashboardPage() {
     setPlatformHealth(result);
   }
 
+  async function loadPlatformUsers(accessToken:string,search=userSearch) {
+    const params=new URLSearchParams({limit:"50"});if(search.trim())params.set("search",search.trim());
+    const response=await fetch(`${API}/api/v1/platform/users?${params.toString()}`,{headers:{Authorization:`Bearer ${accessToken}`},cache:"no-store"});
+    const result=await response.json();if(!response.ok)throw new Error(result.detail||"Unable to load platform users.");setPlatformUsers(result);
+  }
+
+  async function changeUserStatus(userId:string,status:"active"|"suspended") {
+    const reason=window.prompt(`Reason for ${status==="suspended"?"suspending":"reactivating"} this account (minimum 5 characters):`);
+    if(reason===null)return;
+    setBusy(true);setError("");setNotice("");
+    try {
+      const response=await fetch(`${API}/api/v1/platform/users/${userId}/status`,{method:"PATCH",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify({status,reason})});
+      const result=await response.json();if(!response.ok)throw new Error(result.detail||"Account status update failed.");
+      setPlatformUsers(items=>items.map(item=>item.id===userId?result:item));setNotice(`Account ${status==="suspended"?"suspended":"reactivated"} successfully.`);await loadOverview(token);
+    } catch(err) {setError(err instanceof Error?err.message:"Account status update failed.");} finally {setBusy(false);}
+  }
+
   async function loadQueue(accessToken:string) {
     const response=await fetch(`${API}/api/v1/institutions/pending-review`,{headers:{Authorization:`Bearer ${accessToken}`},cache:"no-store"});
     const result=await response.json();
@@ -65,9 +85,9 @@ export default function AdminDashboardPage() {
       const response=await fetch(`${API}/api/v1/auth/login`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});
       const result=await response.json();
       if(!response.ok) throw new Error(result.detail||"Sign-in failed.");
-      await Promise.all([loadQueue(result.access_token),loadOverview(result.access_token),loadAuditEvents(result.access_token),loadSecurityEvents(result.access_token),loadPlatformHealth(result.access_token)]);
+      await Promise.all([loadQueue(result.access_token),loadOverview(result.access_token),loadAuditEvents(result.access_token),loadSecurityEvents(result.access_token),loadPlatformHealth(result.access_token),loadPlatformUsers(result.access_token,"")]);
       setToken(result.access_token);
-    } catch(err) {setToken("");setQueue([]);setOverview(null);setAuditEvents([]);setSecurityEvents([]);setPlatformHealth(null);setError(err instanceof Error?err.message:"Unable to sign in.");}
+    } catch(err) {setToken("");setQueue([]);setOverview(null);setAuditEvents([]);setSecurityEvents([]);setPlatformHealth(null);setPlatformUsers([]);setError(err instanceof Error?err.message:"Unable to sign in.");}
     finally {setBusy(false);}
   }
 
@@ -84,7 +104,7 @@ export default function AdminDashboardPage() {
     finally {setBusy(false);}
   }
 
-  function signOut(){setToken("");setPassword("");setQueue([]);setOverview(null);setAuditEvents([]);setSecurityEvents([]);setPlatformHealth(null);setNotice("");setError("");}
+  function signOut(){setToken("");setPassword("");setQueue([]);setOverview(null);setAuditEvents([]);setSecurityEvents([]);setPlatformHealth(null);setPlatformUsers([]);setNotice("");setError("");}
 
   return <main className="setup-shell">
     <header className="setup-header"><a className="setup-brand" href="/"><span className="setup-mark">M</span><span><strong>MEDHOS</strong><small>PLATFORM CONTROL</small></span></a><div className="setup-slogan">People | Process | AI | Campuses — A Brighter Tomorrow</div></header>
@@ -102,7 +122,7 @@ export default function AdminDashboardPage() {
         {error&&<div className="setup-alert error" role="alert">{error}</div>}
         {notice&&<div className="setup-alert" role="status">{notice}</div>}
         <div className="staff-module-grid"><article className="staff-module staff-metric"><span>01</span><strong>{overview?.institutions_total ?? "—"}</strong><b>Registered institutions</b><small>{overview?.institutions_active ?? "—"} active · {overview?.institutions_pending ?? "—"} awaiting review</small></article><article className="staff-module staff-metric"><span>02</span><strong>{overview?.users_total ?? "—"}</strong><b>Global user accounts</b><small>{overview?.users_active ?? "—"} active accounts</small></article><article className="staff-module staff-metric"><span>03</span><strong>{overview?.active_memberships ?? "—"}</strong><b>Active memberships</b><small>Institution access relationships</small></article><article className="staff-module staff-metric"><span>04</span><strong>{overview?.institutions_rejected ?? "—"}</strong><b>Rejected institutions</b><small>Registration decisions recorded</small></article></div>
-        <section className="staff-department-list"><div className="setup-eyebrow">INSTITUTION GOVERNANCE</div><h3>Institution review queue</h3><p>Review submitted institutions before activation. Approval activates the institution and its initial administrator membership.</p>
+        <section className="staff-department-list"><div className="setup-eyebrow">GLOBAL IDENTITY GOVERNANCE</div><h3>Platform user accounts</h3><p>Search global accounts and suspend or reactivate access. Configured platform administrator accounts and your own account are protected by the API.</p><form className="admin-user-search" onSubmit={event=>{event.preventDefault();loadPlatformUsers(token).catch(err=>setError(err instanceof Error?err.message:"Unable to search accounts."));}}><input value={userSearch} onChange={event=>setUserSearch(event.target.value)} placeholder="Search by name or email" aria-label="Search platform users"/><button className="setup-secondary" disabled={busy}>Search</button></form>{platformUsers.length?platformUsers.map(user=><article className="staff-correction-item" key={user.id}><div><strong>{user.full_name}</strong><span>{user.email} · {user.status} · Joined {new Date(user.created_at).toLocaleDateString()}</span></div><div className="staff-correction-actions">{user.status==="active"?<button className="setup-secondary" disabled={busy} onClick={()=>changeUserStatus(user.id,"suspended")}>Suspend</button>:<button className="setup-primary" disabled={busy} onClick={()=>changeUserStatus(user.id,"active")}>Reactivate</button>}</div></article>):<p>No matching accounts found.</p>}</section><section className="staff-department-list"><div className="setup-eyebrow">INSTITUTION GOVERNANCE</div><h3>Institution review queue</h3><p>Review submitted institutions before activation. Approval activates the institution and its initial administrator membership.</p>
           {queue.length?queue.map(item=><article className="staff-correction-item" key={item.id}><div><strong>{item.name}</strong><span>{item.slug} · {[item.city,item.state,item.country].filter(Boolean).join(", ")||"Location not provided"}</span></div><div className="staff-correction-actions"><button className="setup-primary" disabled={busy} onClick={()=>review(item.id,"approve")}>Approve</button><button className="setup-secondary" disabled={busy} onClick={()=>review(item.id,"reject")}>Reject</button></div></article>):<p>No institutions are waiting for review.</p>}
         </section>
         <section className="staff-department-list"><div className="setup-eyebrow">PLATFORM AUDIT</div><h3>Recent institutional activity</h3><p>Latest recorded institution audit events. This feed contains only event summaries, not actor identifiers or sensitive metadata.</p>{auditEvents.length?auditEvents.map(event=><article className="staff-correction-item" key={event.id}><div><strong>{event.action.replaceAll("_"," ")}</strong><span>{event.institution_name} · {event.resource_type} · {new Date(event.created_at).toLocaleString()}</span></div></article>):<p>No audit events have been recorded yet.</p>}</section><section className="staff-department-list"><div className="staff-workspace-top"><div><div className="setup-eyebrow">PLATFORM OPERATIONS</div><h3>Service health</h3></div><button className="setup-secondary" disabled={busy} onClick={()=>loadPlatformHealth(token).catch(err=>setError(err instanceof Error?err.message:"Health check failed."))}>Refresh checks</button></div><p>Live checks from this authenticated request. Database status is tested with a read-only query; unconfigured services are not represented as healthy.</p><div className="staff-module-grid admin-health-grid"><article className="staff-module"><span>API</span><strong>{platformHealth?.services.api?.status ?? "—"}</strong><small>{platformHealth?.services.api?.detail ?? "Health check not loaded."}</small></article><article className="staff-module"><span>DATABASE</span><strong>{platformHealth?.services.database?.status ?? "—"}</strong><small>{platformHealth?.services.database?.detail ?? "Health check not loaded."}</small></article></div><p>Overall status: <strong>{platformHealth?.status ?? "Not checked"}</strong>{platformHealth?.checked_at?` · Checked ${new Date(platformHealth.checked_at).toLocaleString()}`:""}</p></section><section className="staff-department-list"><div className="setup-eyebrow">PLATFORM SECURITY</div><h3>Authentication security events</h3><p>Recent successful and failed sign-in attempts. Passwords, email addresses, tokens and IP addresses are not included in this feed.</p>{securityEvents.length?securityEvents.map(event=><article className="staff-correction-item" key={event.id}><div><strong>{event.event_type.replaceAll("_"," ")} · {event.outcome}</strong><span>{new Date(event.created_at).toLocaleString()}</span></div></article>):<p>No authentication events have been recorded yet.</p>}</section><div className="setup-alert">Security monitoring currently records login success and failure only. Access-denied telemetry, subscription controls and live infrastructure health checks remain future milestones.</div>
