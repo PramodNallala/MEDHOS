@@ -467,3 +467,11 @@ td > strong small { color: #748098; font-size: 8px; font-weight: 400; }
 .admin-health-grid .staff-module strong { font-size:17px; text-transform:capitalize; }
 .admin-health-grid .staff-module small { display:block; color:#a9a18e; font-size:9px; line-height:1.6; }
 @media(max-width:600px) { .admin-health-grid { grid-template-columns:1fr; } }
+
+
+/* Platform user governance search */
+.admin-user-search { display:flex; gap:9px; margin:14px 0; }
+.admin-user-search input { min-width:0; flex:1; min-height:40px; padding:9px 12px; border:1px solid rgba(211,177,103,.22); border-radius:8px; color:#f0eadc; background:#101626; font-size:11px; }
+.admin-user-search input:focus { outline:2px solid rgba(211,177,103,.24); outline-offset:1px; }
+.admin-user-search button { min-width:90px; }
+@media(max-width:520px) { .admin-user-search { flex-direction:column; }.admin-user-search button { width:100%; } }
