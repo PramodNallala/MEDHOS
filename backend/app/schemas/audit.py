@@ -15,3 +15,13 @@ class AuditEventResponse(BaseModel):
     resource_id: str | None
     event_metadata: dict[str, Any]
     created_at: datetime
+
+
+class PlatformAuditEventResponse(BaseModel):
+    """Minimal platform audit feed; excludes actor identifiers and event metadata."""
+
+    id: str
+    institution_name: str
+    action: str
+    resource_type: str
+    created_at: datetime
