@@ -21,7 +21,8 @@ export default function AdminDashboardPage() {
   const [queue,setQueue]=useState<Institution[]>([]);
   const [overview,setOverview]=useState<PlatformOverview|null>(null);
   const [auditEvents,setAuditEvents]=useState<PlatformAuditEvent[]>([]);
-  const [securityEvents,setSecurityEvents]=useState<PlatformSecurityEvent[]>([]);\n  const [securityRisk,setSecurityRisk]=useState<PlatformSecurityRisk|null>(null);
+  const [securityEvents,setSecurityEvents]=useState<PlatformSecurityEvent[]>([]);
+  const [securityRisk,setSecurityRisk]=useState<PlatformSecurityRisk|null>(null);
   const [platformHealth,setPlatformHealth]=useState<PlatformHealth|null>(null);
   const [platformUsers,setPlatformUsers]=useState<PlatformUser[]>([]);
   const [platformInstitutions,setPlatformInstitutions]=useState<PlatformInstitution[]>([]);
@@ -53,7 +54,12 @@ export default function AdminDashboardPage() {
     setSecurityEvents(result);
   }
 
-  async function loadSecurityRisk(accessToken:string) {\n    const response=await fetch(`${API}/api/v1/platform/security-risk`,{headers:{Authorization:`Bearer ${accessToken}`},cache:"no-store"});\n    const result=await response.json();if(!response.ok)throw new Error(result.detail||"Unable to load security risk indicators.");setSecurityRisk(result);\n  }\n\n  async function loadPlatformHealth(accessToken:string) {
+  async function loadSecurityRisk(accessToken:string) {
+    const response=await fetch(`${API}/api/v1/platform/security-risk`,{headers:{Authorization:`Bearer ${accessToken}`},cache:"no-store"});
+    const result=await response.json();if(!response.ok)throw new Error(result.detail||"Unable to load security risk indicators.");setSecurityRisk(result);
+  }
+
+  async function loadPlatformHealth(accessToken:string) {
     const response=await fetch(`${API}/api/v1/platform/health`,{headers:{Authorization:`Bearer ${accessToken}`},cache:"no-store"});
     const result=await response.json();
     if(!response.ok) throw new Error(result.detail||"Unable to load platform health.");
