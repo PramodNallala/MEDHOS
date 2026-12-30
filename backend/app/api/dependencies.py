@@ -14,6 +14,7 @@ from app.db.session import get_db_session
 from app.models.membership import InstitutionMembership
 from app.models.institution import Institution
 from app.models.user import User
+from app.models.platform_security_event import PlatformSecurityEvent
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -41,10 +42,18 @@ async def get_current_user(
 
 async def require_platform_admin(
     current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db_session),
 ) -> User:
     """Restrict platform-level actions to an explicitly configured email allowlist."""
     allowed_emails = settings.platform_admin_email_set
     if not allowed_emails or current_user.email.strip().lower() not in allowed_emails:
+        session.add(PlatformSecurityEvent(
+            actor_user_id=current_user.id,
+            event_type="access_denied",
+            outcome="failure",
+            reason="Platform administrator permission required",
+        ))
+        await session.commit()
         raise HTTPException(status_code=403, detail="Platform administrator access required")
     return current_user
 
@@ -71,6 +80,13 @@ def require_institution_role(*allowed_roles: str) -> Callable:
             )
         )
         if membership is None or membership.role.strip().lower() not in normalized_roles:
+            session.add(PlatformSecurityEvent(
+                actor_user_id=current_user.id,
+                event_type="access_denied",
+                outcome="failure",
+                reason="Institution role permission required",
+            ))
+            await session.commit()
             raise HTTPException(status_code=403, detail="Insufficient institution permissions")
         return membership
     return dependency
