@@ -123,7 +123,7 @@ def create_backup() -> dict[str, object]:
             raise RuntimeError("Uploaded backup SHA-256 verification failed")
 
     return {
-        "status": "verified_upload",
+        "status": "verified_upload" if bool(returned_checksum) else "uploaded",
         "backup_id": backup_id,
         "bucket": bucket,
         "object_key": object_key,
