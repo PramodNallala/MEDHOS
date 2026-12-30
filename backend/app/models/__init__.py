@@ -23,6 +23,7 @@ from app.models.projects import Project, ProjectParticipant
 from app.models.platform_security_event import PlatformSecurityEvent
 from app.models.platform_security_incident import PlatformSecurityIncident
 from app.models.platform_security_evidence import PlatformSecurityEvidence
+from app.models.platform_recovery import PlatformRecoveryExercise, PlatformRecoveryPlan
 from app.models.skillmatrix import (
     AptitudeAttempt, AptitudeQuestion, AptitudeTest, AssignmentSubmission,
     CodingExercise, CodingSubmission, CourseModule, CourseTargeting,
@@ -41,6 +42,7 @@ __all__ = [
     "LearningCourse", "Program", "Project", "ProjectParticipant", "Section",
     "PaymentReconciliationBatch", "PaymentReconciliationItem", "SectionMentorAssignment",
     "PlatformSecurityEvent", "PlatformSecurityIncident", "PlatformSecurityEvidence",
+    "PlatformRecoveryExercise", "PlatformRecoveryPlan",
     "Semester", "StudentConcession", "StudentEnrollment", "StudentProfile",
     "Subject", "TimetableSlot", "User", "StaffInvitation", "DepartmentHeadAssignment",
     "AchievementAward", "AchievementDefinition", "NotificationContact",
