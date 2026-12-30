@@ -1,5 +1,5 @@
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
 import pytest
@@ -11,7 +11,7 @@ from app.api import dependencies
 @pytest.mark.asyncio
 async def test_non_admin_platform_access_is_recorded(monkeypatch):
     user = SimpleNamespace(id=uuid4(), email="staff@example.edu")
-    session = SimpleNamespace(add=AsyncMock(), commit=AsyncMock())
+    session = SimpleNamespace(add=Mock(), commit=AsyncMock())
     monkeypatch.setattr(dependencies.settings, "platform_admin_emails", "admin@example.edu")
 
     with pytest.raises(HTTPException) as error:
@@ -31,7 +31,7 @@ async def test_non_admin_platform_access_is_recorded(monkeypatch):
 async def test_missing_institution_role_is_recorded():
     user = SimpleNamespace(id=uuid4())
     institution_id = uuid4()
-    session = SimpleNamespace(scalar=AsyncMock(return_value=None), add=AsyncMock(), commit=AsyncMock())
+    session = SimpleNamespace(scalar=AsyncMock(return_value=None), add=Mock(), commit=AsyncMock())
     dependency = dependencies.require_institution_role("hod")
 
     with pytest.raises(HTTPException) as error:
