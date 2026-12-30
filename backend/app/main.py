@@ -6,6 +6,7 @@ from app.api.platform_security import router as platform_security_router
 from app.api.platform_security_risk import router as platform_security_risk_router
 from app.api.platform_security_incidents import router as platform_security_incidents_router
 from app.api.platform_security_evidence import router as platform_security_evidence_router
+from app.api.platform_recovery import router as platform_recovery_router
 from app.api.platform_health import router as platform_health_router
 from app.api.platform_users import router as platform_users_router
 from app.api.platform_institutions import router as platform_institutions_router
@@ -47,6 +48,7 @@ app.include_router(platform_security_router, prefix=settings.api_v1_prefix)
 app.include_router(platform_security_risk_router, prefix=settings.api_v1_prefix)
 app.include_router(platform_security_incidents_router, prefix=settings.api_v1_prefix)
 app.include_router(platform_security_evidence_router, prefix=settings.api_v1_prefix)
+app.include_router(platform_recovery_router, prefix=settings.api_v1_prefix)
 app.include_router(platform_health_router, prefix=settings.api_v1_prefix)
 app.include_router(platform_users_router, prefix=settings.api_v1_prefix)
 app.include_router(platform_institutions_router, prefix=settings.api_v1_prefix)
