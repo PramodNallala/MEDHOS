@@ -21,6 +21,7 @@ from app.models.learning import CourseEnrollment, LearningCourse
 from app.models.membership import InstitutionMembership
 from app.models.projects import Project, ProjectParticipant
 from app.models.platform_security_event import PlatformSecurityEvent
+from app.models.platform_security_incident import PlatformSecurityIncident
 from app.models.skillmatrix import (
     AptitudeAttempt, AptitudeQuestion, AptitudeTest, AssignmentSubmission,
     CodingExercise, CodingSubmission, CourseModule, CourseTargeting,
@@ -38,7 +39,7 @@ __all__ = [
     "FeePayment", "FeePaymentAllocation", "FeeReceipt", "FeeStructure", "Institution", "InstitutionMembership",
     "LearningCourse", "Program", "Project", "ProjectParticipant", "Section",
     "PaymentReconciliationBatch", "PaymentReconciliationItem", "SectionMentorAssignment",
-    "PlatformSecurityEvent",
+    "PlatformSecurityEvent", "PlatformSecurityIncident",
     "Semester", "StudentConcession", "StudentEnrollment", "StudentProfile",
     "Subject", "TimetableSlot", "User", "StaffInvitation", "DepartmentHeadAssignment",
     "AchievementAward", "AchievementDefinition", "NotificationContact",
