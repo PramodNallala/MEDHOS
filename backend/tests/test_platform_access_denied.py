@@ -12,7 +12,7 @@ from app.api import dependencies
 async def test_non_admin_platform_access_is_recorded(monkeypatch):
     user = SimpleNamespace(id=uuid4(), email="staff@example.edu")
     session = SimpleNamespace(add=AsyncMock(), commit=AsyncMock())
-    monkeypatch.setattr(dependencies.settings, "platform_admin_email_set", {"admin@example.edu"})
+    monkeypatch.setattr(dependencies.settings, "platform_admin_emails", "admin@example.edu")
 
     with pytest.raises(HTTPException) as error:
         await dependencies.require_platform_admin(current_user=user, session=session)
